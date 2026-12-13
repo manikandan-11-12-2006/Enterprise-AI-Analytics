@@ -1,0 +1,1013 @@
+@prefix : <https://example.org/ontology/automotive-enterprise-intelligence#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+
+<https://example.org/ontology/automotive-enterprise-intelligence> a owl:Ontology;
+    rdfs:label "Automotive Enterprise Intelligence Ontology"@en;
+    rdfs:comment "A comprehensive enterprise knowledge model connecting automotive manufacturing, ADAS engineering, supply chain, production quality, product lifecycle, warranty and financial analytics."@en.
+:ACC_Control_SW_v1 a owl:NamedIndividual, :SoftwareComponent;
+    rdfs:label "ACC Control SW v1.9"@en;
+    rdfs:comment "Longitudinal speed & headway control firmware."@en.
+:ACC_Feature a owl:NamedIndividual, :ADASFeature;
+    rdfs:label "ACC Feature"@en;
+    rdfs:comment "Adaptive Cruise Control longitudinal regulation feature."@en;
+    :controlledBy :ADAS_ECU_02;
+    :featureID "FTR-ACC-03";
+    :usesSensor :Front_Radar;
+    :validatedBy :TC_ACC_003.
+:ACC_System a owl:NamedIndividual, :ADASProduct;
+    rdfs:label "ACC System"@en;
+    rdfs:comment "Adaptive Cruise Control system."@en;
+    :containsComponent :ADAS_ECU_02, :Front_Radar;
+    :implementsFeature :ACC_Feature;
+    :productCategory "ADAS";
+    :productID "PRD-ACC-300";
+    :productName "ACC System";
+    :productVersion "v1.9";
+    :storedAt :Stuttgart_Plant.
+:ADASFeature a owl:Class;
+    rdfs:subClassOf :Engineering;
+    rdfs:label "ADAS Feature"@en;
+    rdfs:comment "Driver assistance function implemented by an ADAS product."@en.
+:ADASProduct a owl:Class;
+    rdfs:subClassOf :AutomotiveProduct;
+    rdfs:label "ADAS Product"@en;
+    rdfs:comment "Advanced Driver Assistance System product."@en;
+    :cubeName "Product";
+    :dimension "productName";
+    :dimensionType "string";
+    :isQueryable "true";
+    :primaryKey "productID";
+    :viewName "Product".
+:ADAS_ECU_01 a owl:NamedIndividual, :ECU;
+    rdfs:label "ADAS ECU 01"@en;
+    rdfs:comment "Primary domain controller for AEB and LKA."@en;
+    :componentID "CMP-ECU-01";
+    :componentName "ADAS Domain ECU 01";
+    :suppliedBy :Supplier_C;
+    :usesSoftware :AEB_Perception_SW_v2.
+:ADAS_ECU_02 a owl:NamedIndividual, :ECU;
+    rdfs:label "ADAS ECU 02"@en;
+    rdfs:comment "Secondary radar-fusion ECU for ACC."@en;
+    :componentID "CMP-ECU-02";
+    :componentName "ADAS Fusion ECU 02";
+    :suppliedBy :Supplier_C;
+    :usesSoftware :ACC_Control_SW_v1.
+:ADAS_Manufacturing_Dept a owl:NamedIndividual, :Department;
+    rdfs:label "ADAS Manufacturing Operations"@en;
+    rdfs:comment "Department overseeing global ADAS manufacturing."@en.
+:AEB_Feature a owl:NamedIndividual, :ADASFeature;
+    rdfs:label "AEB Feature"@en;
+    rdfs:comment "Autonomous Emergency Braking active safety feature."@en;
+    :controlledBy :ADAS_ECU_01;
+    :featureID "FTR-AEB-01";
+    :usesSensor :Front_Camera;
+    :validatedBy :TC_AEB_001.
+:AEB_Perception_SW_v2 a owl:NamedIndividual, :SoftwareComponent;
+    rdfs:label "AEB Perception SW v2.4"@en;
+    rdfs:comment "Embedded vision + fusion software for AEB."@en.
+:AEB_System a owl:NamedIndividual, :ADASProduct;
+    rdfs:label "AEB System"@en;
+    rdfs:comment "Autonomous Emergency Braking system."@en;
+    :containsComponent :ADAS_ECU_01, :Front_Camera;
+    :implementsFeature :AEB_Feature;
+    :productCategory "ADAS";
+    :productID "PRD-AEB-100";
+    :productName "AEB System";
+    :productVersion "v2.4";
+    :storedAt :Chennai_Plant.
+:APAC a owl:NamedIndividual, :Region;
+    rdfs:label "APAC"@en;
+    rdfs:comment "Asia-Pacific region."@en.
+:Assembly_Line_A a owl:NamedIndividual, :ProductionLine;
+    rdfs:label "Assembly Line A"@en;
+    rdfs:comment "Automated SMT & ADAS camera-ECU assembly line A."@en;
+    :atPlant :Chennai_Plant;
+    :productionLineID "LINE-CHN-A".
+:Assembly_Line_B a owl:NamedIndividual, :ProductionLine;
+    rdfs:label "Assembly Line B"@en;
+    rdfs:comment "Radar & fusion ECU assembly line B."@en;
+    :atPlant :Pune_Plant;
+    :productionLineID "LINE-PUN-B".
+:AutomotiveProduct a owl:Class;
+    rdfs:subClassOf :Product;
+    rdfs:label "Automotive Product"@en;
+    rdfs:comment "Product designed for automotive vehicle integration."@en.
+:Batch_ACC_2026_02 a owl:NamedIndividual, :ProductionBatch;
+    rdfs:label "Batch ACC-2026-02"@en;
+    rdfs:comment "Q4 production batch of ACC_System on Assembly_Line_B."@en;
+    :batchNumber "BATCH-ACC-2026-02";
+    :belongsToWorkOrder :WO_2026_1001;
+    :inspectedThrough :QI_2026_002;
+    :producedOn :Assembly_Line_B;
+    :producesProduct :ACC_System;
+    :productionDate "2026-11-16T08:00:00Z";
+    :productionQuantity "350";
+    :productionStatus "Completed".
+:Batch_AEB_2026_01 a owl:NamedIndividual, :ProductionBatch;
+    rdfs:label "Batch AEB-2026-01"@en;
+    rdfs:comment "Q4 production batch of AEB_System on Assembly_Line_A."@en;
+    :batchNumber "BATCH-AEB-2026-01";
+    :belongsToWorkOrder :WO_2026_1001;
+    :hasProductionCost :Cost_Batch_AEB_01;
+    :inspectedThrough :QI_2026_001;
+    :producedOn :Assembly_Line_A;
+    :producesProduct :AEB_System;
+    :productionDate "2026-11-15T08:00:00Z";
+    :productionQuantity "500";
+    :productionStatus "Completed".
+:BusinessUnit a owl:Class;
+    rdfs:subClassOf :Enterprise;
+    rdfs:label "Business Unit"@en;
+    rdfs:comment "Strategic business group within the enterprise."@en.
+:CA_Calibrate_Fixture a owl:NamedIndividual, :CorrectiveAction;
+    rdfs:label "CA: Recalibrate Camera Fixture"@en;
+    rdfs:comment "Recalibrate Assembly_Line_A optical alignment jig & notify Supplier_A."@en.
+:CA_ECU_Bus_Patch a owl:NamedIndividual, :CorrectiveAction;
+    rdfs:label "CA: ECU CAN-FD Timing Patch"@en;
+    rdfs:comment "Apply transceiver timing fix on ADAS_ECU_02."@en.
+:CA_SW_Param_Update a owl:NamedIndividual, :CorrectiveAction;
+    rdfs:label "CA: Update Calibration Parameter"@en;
+    rdfs:comment "Deploy updated lane threshold config v2.4.1."@en.
+:CDA_BusinessUnit a owl:NamedIndividual, :BusinessUnit;
+    rdfs:label "Comfort & Driving Assistance (CDA)"@en;
+    rdfs:comment "Business unit focused on ADAS and perception."@en;
+    :belongsToEnterprise :Valeo_Global_Enterprise;
+    :operatesPlant :Chennai_Plant, :Pune_Plant, :Stuttgart_Plant.
+:Chennai_Plant a owl:NamedIndividual, :ManufacturingPlant;
+    rdfs:label "Chennai Plant"@en;
+    rdfs:comment "ADAS electronics assembly plant in Chennai, India."@en;
+    :belongsToDepartment :ADAS_Manufacturing_Dept;
+    :hasInventory :INV_AEB_Chennai;
+    :locatedIn :India;
+    :manufactures :AEB_System, :LKA_System;
+    :plantID "PLT-CHN-01";
+    :plantName "Chennai Plant".
+:CorrectiveAction a owl:Class;
+    rdfs:subClassOf :Quality;
+    rdfs:label "Corrective Action"@en;
+    rdfs:comment "Engineering or manufacturing remediation for a defect."@en.
+:Cost_Batch_AEB_01 a owl:NamedIndividual, :ProductionCost;
+    rdfs:label "Production Cost Batch AEB-01"@en;
+    rdfs:comment "Manufacturing & material cost for Batch AEB-2026-01."@en;
+    :currency "EUR";
+    :materialCost "87500.00";
+    :productionCost "125000.00".
+:Country a owl:Class;
+    rdfs:subClassOf :Geography;
+    rdfs:label "Country"@en;
+    rdfs:comment "Country where plants, suppliers, or customers operate."@en.
+:Customer a owl:Class;
+    rdfs:subClassOf :Organization;
+    rdfs:label "Customer"@en;
+    rdfs:comment "Automotive OEM or Tier-1 customer purchasing products."@en;
+    :cubeName "Sales";
+    :dimension "customerName";
+    :dimensionType "string";
+    :isQueryable "true";
+    :viewName "Customer".
+:Customer_A a owl:NamedIndividual, :Customer;
+    rdfs:label "Customer A (EuroMotors OEM)"@en;
+    rdfs:comment "European passenger vehicle OEM."@en;
+    :placedBy :PO_2026_9001.
+:Customer_B a owl:NamedIndividual, :Customer;
+    rdfs:label "Customer B (GlobalDrive OEM)"@en;
+    rdfs:comment "Global commercial & SUV OEM."@en;
+    :placedBy :PO_2026_9002.
+:Defect a owl:Class;
+    rdfs:subClassOf :Quality;
+    rdfs:label "Defect"@en;
+    rdfs:comment "Identified product or component non-conformance."@en;
+    :cubeName "Quality";
+    :dimension "defectType";
+    :dimensionType "string";
+    :isQueryable "true";
+    :segment "criticalDefects";
+    :viewName "Quality".
+:Department a owl:Class;
+    rdfs:subClassOf :Enterprise;
+    rdfs:label "Department"@en;
+    rdfs:comment "Functional department within the enterprise."@en.
+:ECU a owl:Class;
+    rdfs:subClassOf :ElectronicComponent, :Engineering;
+    rdfs:label "ECU"@en;
+    rdfs:comment "Electronic Control Unit executing ADAS control software."@en.
+:ECU_Communication_Failure a owl:NamedIndividual, :Defect;
+    rdfs:label "ECU Communication Failure"@en;
+    rdfs:comment "Intermittent CAN-FD frame drop on ADAS_ECU_02."@en;
+    :affectsBatch :Batch_ACC_2026_02;
+    :affectsComponent :ADAS_ECU_02;
+    :defectQuantity "3";
+    :defectStatus "Open";
+    :defectType "CAN Communication";
+    :hasFailureMode :Target_Vehicle_Missed;
+    :severity "Major";
+    :triggersAction :CA_ECU_Bus_Patch.
+:EMEA a owl:NamedIndividual, :Region;
+    rdfs:label "EMEA"@en;
+    rdfs:comment "Europe, Middle East, and Africa region."@en.
+:ElectronicComponent a owl:Class;
+    rdfs:subClassOf :Product;
+    rdfs:label "Electronic Component"@en;
+    rdfs:comment "Hardware or electronic sub-component used in products."@en.
+:Engineering a owl:Class;
+    rdfs:label "Engineering"@en;
+    rdfs:comment "ADAS engineering, hardware, software, and validation domain."@en.
+:Enterprise a owl:Class;
+    rdfs:label "Enterprise"@en;
+    rdfs:comment "Top-level global automotive technology enterprise."@en.
+:FailureMode a owl:Class;
+    rdfs:subClassOf :Quality;
+    rdfs:label "Failure Mode"@en;
+    rdfs:comment "System-level or functional manifestation of a defect."@en.
+:False_Braking a owl:NamedIndividual, :FailureMode;
+    rdfs:label "False Braking"@en;
+    rdfs:comment "Spurious AEB deceleration event without valid obstacle."@en;
+    :linkedToFeature :AEB_Feature;
+    :verifiedByTest :TC_AEB_001.
+:Finance a owl:Class;
+    rdfs:label "Finance"@en;
+    rdfs:comment "Financial performance, cost, and warranty domain."@en.
+:Front_Camera a owl:NamedIndividual, :Sensor;
+    rdfs:label "Front Camera"@en;
+    rdfs:comment "Monocular forward-looking ADAS vision camera."@en;
+    :componentID "CMP-CAM-01";
+    :componentName "Front Monocular Camera";
+    :suppliedBy :Supplier_A.
+:Front_Radar a owl:NamedIndividual, :Sensor;
+    rdfs:label "Front Radar"@en;
+    rdfs:comment "77GHz long-range forward radar sensor."@en;
+    :componentID "CMP-RAD-01";
+    :componentName "77GHz Front Radar";
+    :suppliedBy :Supplier_B.
+:Geography a owl:Class;
+    rdfs:label "Geography"@en;
+    rdfs:comment "Geographic location hierarchy."@en.
+:Germany a owl:NamedIndividual, :Country;
+    rdfs:label "Germany"@en;
+    rdfs:comment "Germany."@en;
+    :inRegion :EMEA.
+:INV_AEB_Chennai a owl:NamedIndividual, :Inventory;
+    rdfs:label "Inventory AEB Chennai"@en;
+    rdfs:comment "Finished goods inventory of AEB_System at Chennai_Plant."@en;
+    :inventoryForProduct :AEB_System;
+    :inventoryQuantity "100".
+:India a owl:NamedIndividual, :Country;
+    rdfs:label "India"@en;
+    rdfs:comment "India."@en;
+    :inRegion :APAC.
+:Inventory a owl:Class;
+    rdfs:subClassOf :SupplyChain;
+    rdfs:label "Inventory"@en;
+    rdfs:comment "Stocked product inventory at a manufacturing plant."@en.
+:LKA_Feature a owl:NamedIndividual, :ADASFeature;
+    rdfs:label "LKA Feature"@en;
+    rdfs:comment "Lane Keeping Assist steering intervention feature."@en;
+    :controlledBy :ADAS_ECU_01;
+    :featureID "FTR-LKA-02";
+    :usesSensor :Front_Camera;
+    :validatedBy :TC_LKA_002.
+:LKA_System a owl:NamedIndividual, :ADASProduct;
+    rdfs:label "LKA System"@en;
+    rdfs:comment "Lane Keeping Assist system."@en;
+    :containsComponent :ADAS_ECU_01, :Front_Camera;
+    :implementsFeature :LKA_Feature;
+    :productCategory "ADAS";
+    :productID "PRD-LKA-200";
+    :productName "LKA System";
+    :productVersion "v2.1";
+    :storedAt :Chennai_Plant.
+:Lane_Misclassification a owl:NamedIndividual, :FailureMode;
+    rdfs:label "Lane Misclassification"@en;
+    rdfs:comment "Incorrect ego-lane boundary estimation."@en;
+    :linkedToFeature :LKA_Feature;
+    :verifiedByTest :TC_LKA_002.
+:Manufacturing a owl:Class;
+    rdfs:label "Manufacturing"@en;
+    rdfs:comment "Manufacturing operations and execution domain."@en.
+:ManufacturingPlant a owl:Class;
+    rdfs:subClassOf :Organization;
+    rdfs:label "Manufacturing Plant"@en;
+    rdfs:comment "Production facility manufacturing automotive products."@en;
+    :cubeName "Production";
+    :dimension "plantName";
+    :dimensionType "string";
+    :isQueryable "true";
+    :primaryKey "plantID";
+    :viewName "ManufacturingPlant".
+:Organization a owl:Class;
+    rdfs:label "Organization"@en;
+    rdfs:comment "External or internal organizational entity."@en.
+:PO_2026_9001 a owl:NamedIndividual, :PurchaseOrder;
+    rdfs:label "PO-2026-9001"@en;
+    rdfs:comment "OEM purchase order for 400 AEB_System units."@en;
+    :fulfilledThrough :SHP_2026_501;
+    :generatesRevenue :Rev_PO_9001;
+    :orderDate "2026-11-01T09:00:00Z";
+    :ordersProduct :AEB_System;
+    :purchaseOrderID "PO-2026-9001".
+:PO_2026_9002 a owl:NamedIndividual, :PurchaseOrder;
+    rdfs:label "PO-2026-9002"@en;
+    rdfs:comment "OEM purchase order for 250 ACC_System units."@en;
+    :fulfilledThrough :SHP_2026_502;
+    :generatesRevenue :Rev_PO_9002;
+    :orderDate "2026-11-05T11:30:00Z";
+    :ordersProduct :ACC_System;
+    :purchaseOrderID "PO-2026-9002".
+:Product a owl:Class;
+    rdfs:label "Product"@en;
+    rdfs:comment "Manufactured product or component."@en.
+:ProductionBatch a owl:Class;
+    rdfs:subClassOf :Manufacturing;
+    rdfs:label "Production Batch"@en;
+    rdfs:comment "Discrete manufacturing batch produced on a line."@en;
+    :cubeName "Production";
+    :defaultTimeDimension "productionDate";
+    :isQueryable "true";
+    :joinKey "batchNumber";
+    :joinRelationship "one_to_many";
+    :joinTargetCube "Quality";
+    :primaryKey "batchNumber";
+    :securityContextKey "plantID";
+    :supportedGranularities "day,week,month,quarter,year";
+    :viewName "ProductionBatch".
+:ProductionCost a owl:Class;
+    rdfs:subClassOf :Finance;
+    rdfs:label "Production Cost"@en;
+    rdfs:comment "Manufacturing and material cost record."@en;
+    :aggregationType "sum";
+    :cubeName "Finance";
+    :isQueryable "true";
+    :measure "totalProductionCost";
+    :unitFormat "currency";
+    :viewName "ProductionCost".
+:ProductionLine a owl:Class;
+    rdfs:subClassOf :Manufacturing;
+    rdfs:label "Production Line"@en;
+    rdfs:comment "Assembly or test line inside a manufacturing plant."@en;
+    :cubeName "Production";
+    :dimension "productionLineID";
+    :dimensionType "string";
+    :isQueryable "true";
+    :primaryKey "productionLineID";
+    :viewName "ProductionLine".
+:Pune_Plant a owl:NamedIndividual, :ManufacturingPlant;
+    rdfs:label "Pune Plant"@en;
+    rdfs:comment "Sensor & ECU manufacturing plant in Pune, India."@en;
+    :belongsToDepartment :ADAS_Manufacturing_Dept;
+    :locatedIn :India;
+    :manufactures :ACC_System;
+    :plantID "PLT-PUN-02";
+    :plantName "Pune Plant".
+:PurchaseOrder a owl:Class;
+    rdfs:subClassOf :SupplyChain;
+    rdfs:label "Purchase Order"@en;
+    rdfs:comment "Customer purchase order for automotive products."@en.
+:QI_2026_001 a owl:NamedIndividual, :QualityInspection;
+    rdfs:label "Quality Inspection QI-2026-001"@en;
+    rdfs:comment "End-of-line optical & functional inspection for Batch AEB-2026-01."@en;
+    :defectRate "2.4";
+    :identifiesDefect :Sensor_Misalignment, :Software_Configuration_Error;
+    :inspectionDate "2026-11-15T16:30:00Z";
+    :inspectionID "QI-2026-001".
+:QI_2026_002 a owl:NamedIndividual, :QualityInspection;
+    rdfs:label "Quality Inspection QI-2026-002"@en;
+    rdfs:comment "HIL & CAN bus inspection for Batch ACC-2026-02."@en;
+    :defectRate "0.85";
+    :identifiesDefect :ECU_Communication_Failure;
+    :inspectionDate "2026-11-16T17:00:00Z";
+    :inspectionID "QI-2026-002".
+:Quality a owl:Class;
+    rdfs:label "Quality"@en;
+    rdfs:comment "Quality assurance, inspection, and failure analysis domain."@en.
+:QualityInspection a owl:Class;
+    rdfs:subClassOf :Quality;
+    rdfs:label "Quality Inspection"@en;
+    rdfs:comment "Quality inspection executed on a production batch."@en;
+    :cubeName "Quality";
+    :defaultTimeDimension "inspectionDate";
+    :isQueryable "true";
+    :primaryKey "inspectionID";
+    :supportedGranularities "day,week,month";
+    :viewName "QualityInspection".
+:Region a owl:Class;
+    rdfs:subClassOf :Geography;
+    rdfs:label "Region"@en;
+    rdfs:comment "Global geographic region (EMEA, APAC, Americas)."@en.
+:Rev_PO_9001 a owl:NamedIndividual, :Revenue;
+    rdfs:label "Revenue PO-2026-9001"@en;
+    rdfs:comment "Recognized revenue for PO-2026-9001."@en;
+    :currency "EUR";
+    :revenueAmount "240000.00".
+:Rev_PO_9002 a owl:NamedIndividual, :Revenue;
+    rdfs:label "Revenue PO-2026-9002"@en;
+    rdfs:comment "Recognized revenue for PO-2026-9002."@en;
+    :currency "EUR";
+    :revenueAmount "185000.00".
+:Revenue a owl:Class;
+    rdfs:subClassOf :Finance;
+    rdfs:label "Revenue"@en;
+    rdfs:comment "Recognized sales revenue from fulfilled orders."@en;
+    :aggregationType "sum";
+    :cubeName "Finance";
+    :isQueryable "true";
+    :measure "totalRevenueAmount";
+    :unitFormat "currency";
+    :viewName "Revenue".
+:SHP_2026_501 a owl:NamedIndividual, :Shipment;
+    rdfs:label "Shipment SHP-2026-501"@en;
+    rdfs:comment "Air/sea shipment of AEB_System to Customer_A."@en;
+    :shipmentDate "2026-11-20T06:00:00Z";
+    :shipmentID "SHP-2026-501".
+:SHP_2026_502 a owl:NamedIndividual, :Shipment;
+    rdfs:label "Shipment SHP-2026-502"@en;
+    rdfs:comment "Road freight shipment of ACC_System to Customer_B."@en;
+    :shipmentDate "2026-11-22T07:30:00Z";
+    :shipmentID "SHP-2026-502".
+:Sensor a owl:Class;
+    rdfs:subClassOf :ElectronicComponent, :Engineering;
+    rdfs:label "Sensor"@en;
+    rdfs:comment "Perception sensor (camera, radar, ultrasonic) used by ADAS features."@en.
+:Sensor_Misalignment a owl:NamedIndividual, :Defect;
+    rdfs:label "Sensor Misalignment"@en;
+    rdfs:comment "Optical pitch/yaw misalignment on Front_Camera bracket."@en;
+    :affectsBatch :Batch_AEB_2026_01;
+    :affectsComponent :Front_Camera;
+    :defectQuantity "12";
+    :defectStatus "Contained";
+    :defectType "Optical Alignment";
+    :hasFailureMode :False_Braking;
+    :severity "Critical";
+    :triggersAction :CA_Calibrate_Fixture.
+:Shipment a owl:Class;
+    rdfs:subClassOf :SupplyChain;
+    rdfs:label "Shipment"@en;
+    rdfs:comment "Logistics shipment fulfilling a purchase order."@en.
+:SoftwareComponent a owl:Class;
+    rdfs:subClassOf :Engineering;
+    rdfs:label "Software Component"@en;
+    rdfs:comment "Embedded firmware or perception software module."@en.
+:Software_Configuration_Error a owl:NamedIndividual, :Defect;
+    rdfs:label "Software Configuration Error"@en;
+    rdfs:comment "Incorrect lane-width threshold parameter in AEB/LKA calibration."@en;
+    :affectsBatch :Batch_AEB_2026_01;
+    :affectsComponent :ADAS_ECU_01;
+    :defectQuantity "5";
+    :defectStatus "Closed";
+    :defectType "Software Calibration";
+    :hasFailureMode :Lane_Misclassification;
+    :severity "Major";
+    :triggersAction :CA_SW_Param_Update.
+:Stuttgart_Plant a owl:NamedIndividual, :ManufacturingPlant;
+    rdfs:label "Stuttgart Plant"@en;
+    rdfs:comment "European ADAS engineering and pilot plant in Stuttgart, Germany."@en;
+    :belongsToDepartment :ADAS_Manufacturing_Dept;
+    :locatedIn :Germany;
+    :manufactures :ACC_System;
+    :plantID "PLT-STR-03";
+    :plantName "Stuttgart Plant".
+:Supplier a owl:Class;
+    rdfs:subClassOf :Organization;
+    rdfs:label "Supplier"@en;
+    rdfs:comment "External supplier providing electronic components or materials."@en;
+    :cubeName "Supplier";
+    :dimension "supplierName";
+    :dimensionType "string";
+    :isQueryable "true";
+    :primaryKey "supplierID";
+    :viewName "Supplier".
+:Supplier_A a owl:NamedIndividual, :Supplier;
+    rdfs:label "Supplier A (OptiSense)"@en;
+    rdfs:comment "Tier-2 automotive camera optics supplier."@en;
+    :supplierCountry "Japan";
+    :supplierID "SUP-101";
+    :supplierName "OptiSense Photonics";
+    :supplierRating "4.6".
+:Supplier_B a owl:NamedIndividual, :Supplier;
+    rdfs:label "Supplier B (MicroRadar GmbH)"@en;
+    rdfs:comment "Tier-2 77GHz radar MMIC supplier."@en;
+    :supplierCountry "Germany";
+    :supplierID "SUP-102";
+    :supplierName "MicroRadar GmbH";
+    :supplierRating "4.8".
+:Supplier_C a owl:NamedIndividual, :Supplier;
+    rdfs:label "Supplier C (SiliconDrive)"@en;
+    rdfs:comment "Tier-2 automotive SoC & ECU semiconductor supplier."@en;
+    :supplierCountry "USA";
+    :supplierID "SUP-103";
+    :supplierName "SiliconDrive Corp";
+    :supplierRating "4.4".
+:SupplyChain a owl:Class;
+    rdfs:label "Supply Chain"@en;
+    rdfs:comment "Procurement, logistics, and inventory domain."@en.
+:TC_ACC_003 a owl:NamedIndividual, :ValidationTest;
+    rdfs:label "TC_ACC_003"@en;
+    rdfs:comment "ACC cut-in target tracking validation test."@en;
+    :testCaseID "TC_ACC_003";
+    :testDate "2026-11-20T09:15:00Z";
+    :testStatus "Passed".
+:TC_AEB_001 a owl:NamedIndividual, :ValidationTest;
+    rdfs:label "TC_AEB_001"@en;
+    rdfs:comment "EuroNCAP AEB Car-to-Car Rear Stationary validation test."@en;
+    :testCaseID "TC_AEB_001";
+    :testDate "2026-11-18T10:30:00Z";
+    :testStatus "Failed".
+:TC_LKA_002 a owl:NamedIndividual, :ValidationTest;
+    rdfs:label "TC_LKA_002"@en;
+    rdfs:comment "LKA curved lane-keeping validation test."@en;
+    :testCaseID "TC_LKA_002";
+    :testDate "2026-11-19T14:00:00Z";
+    :testStatus "Passed".
+:Target_Vehicle_Missed a owl:NamedIndividual, :FailureMode;
+    rdfs:label "Target Vehicle Missed"@en;
+    rdfs:comment "Failure to track lead vehicle in ACC corridor."@en;
+    :linkedToFeature :ACC_Feature;
+    :verifiedByTest :TC_ACC_003.
+:Ultrasonic_Sensor a owl:NamedIndividual, :Sensor;
+    rdfs:label "Ultrasonic Sensor"@en;
+    rdfs:comment "Short-range ultrasonic parking/obstacle sensor."@en;
+    :componentID "CMP-ULT-01";
+    :componentName "Ultrasonic Sensor Gen6";
+    :suppliedBy :Supplier_B.
+:Valeo_Global_Enterprise a owl:NamedIndividual, :Enterprise;
+    rdfs:label "Valeo Global Enterprise"@en;
+    rdfs:comment "Synthetic global automotive technology enterprise."@en;
+    :enterpriseID "ENT-001";
+    :enterpriseName "Valeo Automotive Tech Group".
+:ValidationTest a owl:Class;
+    rdfs:subClassOf :Engineering;
+    rdfs:label "Validation Test"@en;
+    rdfs:comment "Verification and validation test case for ADAS features."@en;
+    :cubeName "ADASValidation";
+    :defaultTimeDimension "testDate";
+    :dimension "testStatus";
+    :dimensionType "string";
+    :isQueryable "true";
+    :primaryKey "testCaseID";
+    :supportedGranularities "day,week,month";
+    :viewName "ADASValidation".
+:WC_2026_7001 a owl:NamedIndividual, :WarrantyClaim;
+    rdfs:label "Warranty Claim WC-2026-7001"@en;
+    rdfs:comment "Field warranty claim for False Braking on delivered AEB_System."@en;
+    :associatedWith :AEB_System;
+    :currency "EUR";
+    :filedByCustomer :Customer_A;
+    :warrantyAmount "18500.00".
+:WO_2026_1001 a owl:NamedIndividual, :WorkOrder;
+    rdfs:label "Work Order WO-2026-1001"@en;
+    rdfs:comment "Production work order for Q4 AEB batch."@en.
+:WarrantyClaim a owl:Class;
+    rdfs:subClassOf :Finance;
+    rdfs:label "Warranty Claim"@en;
+    rdfs:comment "Customer warranty claim associated with a delivered product."@en;
+    :aggregationType "sum";
+    :cubeName "Warranty";
+    :isQueryable "true";
+    :joinKey "productID";
+    :joinRelationship "many_to_one";
+    :joinTargetCube "Product";
+    :measure "totalWarrantyAmount";
+    :unitFormat "currency";
+    :viewName "WarrantyClaim".
+:WorkOrder a owl:Class;
+    rdfs:subClassOf :Manufacturing;
+    rdfs:label "Work Order"@en;
+    rdfs:comment "Authorized production work order."@en.
+:affectsBatch a owl:ObjectProperty;
+    rdfs:domain :Defect;
+    rdfs:range :ProductionBatch;
+    rdfs:label "affects batch"@en;
+    rdfs:comment "Traces a Defect back to the affected ProductionBatch."@en.
+:affectsComponent a owl:ObjectProperty;
+    rdfs:domain :Defect;
+    rdfs:range :ElectronicComponent;
+    rdfs:label "affects component"@en;
+    rdfs:comment "Traces a Defect to the affected ElectronicComponent."@en.
+:associatedWith a owl:ObjectProperty;
+    rdfs:domain :WarrantyClaim;
+    rdfs:range :Product;
+    rdfs:label "associated with"@en;
+    rdfs:comment "Links a WarrantyClaim to the associated Product."@en.
+:atPlant a owl:ObjectProperty;
+    rdfs:domain :ProductionLine;
+    rdfs:range :ManufacturingPlant;
+    rdfs:label "at plant"@en;
+    rdfs:comment "Links a ProductionLine to its ManufacturingPlant."@en.
+:batchNumber a owl:DatatypeProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range xsd:string;
+    rdfs:label "batch number"@en;
+    rdfs:comment "Unique batch lot number."@en;
+    :cubeName "Production";
+    :primaryKey "batchNumber".
+:belongsToDepartment a owl:ObjectProperty;
+    rdfs:domain :ManufacturingPlant;
+    rdfs:range :Department;
+    rdfs:label "belongs to department"@en;
+    rdfs:comment "Links a ManufacturingPlant to a governing Department."@en.
+:belongsToEnterprise a owl:ObjectProperty;
+    rdfs:domain :BusinessUnit;
+    rdfs:range :Enterprise;
+    rdfs:label "belongs to enterprise"@en;
+    rdfs:comment "Links a BusinessUnit to its parent Enterprise."@en.
+:belongsToWorkOrder a owl:ObjectProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range :WorkOrder;
+    rdfs:label "belongs to work order"@en;
+    rdfs:comment "Links a ProductionBatch to its authorizing WorkOrder."@en.
+:componentID a owl:DatatypeProperty;
+    rdfs:domain :ElectronicComponent;
+    rdfs:range xsd:string;
+    rdfs:label "component ID"@en;
+    rdfs:comment "Unique part number for an electronic component."@en.
+:componentName a owl:DatatypeProperty;
+    rdfs:domain :ElectronicComponent;
+    rdfs:range xsd:string;
+    rdfs:label "component name"@en;
+    rdfs:comment "Descriptive name of the component."@en.
+:containsComponent a owl:ObjectProperty;
+    rdfs:domain :Product;
+    rdfs:range :ElectronicComponent;
+    rdfs:label "contains component"@en;
+    rdfs:comment "Links a Product to an ElectronicComponent it contains."@en.
+:controlledBy a owl:ObjectProperty;
+    rdfs:domain :ADASFeature;
+    rdfs:range :ECU;
+    rdfs:label "controlled by"@en;
+    rdfs:comment "Links an ADASFeature to the ECU that controls it."@en.
+:currency a owl:DatatypeProperty;
+    rdfs:domain :Finance;
+    rdfs:range xsd:string;
+    rdfs:label "currency"@en;
+    rdfs:comment "ISO 4217 currency code (e.g., EUR, USD)."@en.
+:defectQuantity a owl:DatatypeProperty;
+    rdfs:domain :Defect;
+    rdfs:range xsd:integer;
+    rdfs:label "defect quantity"@en;
+    rdfs:comment "Number of defective units observed."@en;
+    :aggregationType "sum";
+    :cubeName "Quality";
+    :measure "totalDefectQuantity";
+    :unitFormat "number".
+:defectRate a owl:DatatypeProperty;
+    rdfs:domain :QualityInspection;
+    rdfs:range xsd:decimal;
+    rdfs:label "defect rate"@en;
+    rdfs:comment "Defect rate percentage observed during inspection."@en;
+    :aggregationType "avg";
+    :cubeName "Quality";
+    :measure "avgDefectRate";
+    :unitFormat "percent".
+:defectStatus a owl:DatatypeProperty;
+    rdfs:domain :Defect;
+    rdfs:range xsd:string;
+    rdfs:label "defect status"@en;
+    rdfs:comment "Resolution status (Open, Contained, Closed)."@en.
+:defectType a owl:DatatypeProperty;
+    rdfs:domain :Defect;
+    rdfs:range xsd:string;
+    rdfs:label "defect type"@en;
+    rdfs:comment "Classification label of the defect."@en;
+    :cubeName "Quality";
+    :dimension "defectType";
+    :dimensionType "string".
+:enterpriseID a owl:DatatypeProperty;
+    rdfs:domain :Enterprise;
+    rdfs:range xsd:string;
+    rdfs:label "enterprise ID"@en;
+    rdfs:comment "Unique identifier of the enterprise."@en.
+:enterpriseName a owl:DatatypeProperty;
+    rdfs:domain :Enterprise;
+    rdfs:range xsd:string;
+    rdfs:label "enterprise name"@en;
+    rdfs:comment "Legal or display name of the enterprise."@en.
+:featureID a owl:DatatypeProperty;
+    rdfs:domain :ADASFeature;
+    rdfs:range xsd:string;
+    rdfs:label "feature ID"@en;
+    rdfs:comment "Unique identifier of an ADAS feature."@en.
+:filedByCustomer a owl:ObjectProperty;
+    rdfs:domain :WarrantyClaim;
+    rdfs:range :Customer;
+    rdfs:label "filed by customer"@en;
+    rdfs:comment "Links a WarrantyClaim to the filing Customer."@en.
+:fulfilledThrough a owl:ObjectProperty;
+    rdfs:domain :PurchaseOrder;
+    rdfs:range :Shipment;
+    rdfs:label "fulfilled through"@en;
+    rdfs:comment "Links a PurchaseOrder to a Shipment."@en.
+:generatesRevenue a owl:ObjectProperty;
+    rdfs:domain :PurchaseOrder;
+    rdfs:range :Revenue;
+    rdfs:label "generates revenue"@en;
+    rdfs:comment "Links a PurchaseOrder to recognized Revenue."@en.
+:hasFailureMode a owl:ObjectProperty;
+    rdfs:domain :Defect;
+    rdfs:range :FailureMode;
+    rdfs:label "has failure mode"@en;
+    rdfs:comment "Links a Defect to its resulting FailureMode."@en.
+:hasInventory a owl:ObjectProperty;
+    rdfs:domain :ManufacturingPlant;
+    rdfs:range :Inventory;
+    rdfs:label "has inventory"@en;
+    rdfs:comment "Links a ManufacturingPlant to its Inventory record."@en.
+:hasProductionCost a owl:ObjectProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range :ProductionCost;
+    rdfs:label "has production cost"@en;
+    rdfs:comment "Links a ProductionBatch to its ProductionCost record."@en.
+:identifiesDefect a owl:ObjectProperty;
+    rdfs:domain :QualityInspection;
+    rdfs:range :Defect;
+    rdfs:label "identifies defect"@en;
+    rdfs:comment "Links a QualityInspection to an identified Defect."@en.
+:implementsFeature a owl:ObjectProperty;
+    rdfs:domain :ADASProduct;
+    rdfs:range :ADASFeature;
+    rdfs:label "implements feature"@en;
+    rdfs:comment "Links an ADASProduct to an ADASFeature it implements."@en.
+:inRegion a owl:ObjectProperty;
+    rdfs:domain :Country;
+    rdfs:range :Region;
+    rdfs:label "in region"@en;
+    rdfs:comment "Links a Country to its global Region."@en.
+:inspectedThrough a owl:ObjectProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range :QualityInspection;
+    rdfs:label "inspected through"@en;
+    rdfs:comment "Links a ProductionBatch to a QualityInspection."@en.
+:inspectionDate a owl:DatatypeProperty;
+    rdfs:domain :QualityInspection;
+    rdfs:range xsd:dateTime;
+    rdfs:label "inspection date"@en;
+    rdfs:comment "Date of quality inspection."@en;
+    :cubeName "Quality";
+    :dimension "inspectionDate";
+    :dimensionType "time".
+:inspectionID a owl:DatatypeProperty;
+    rdfs:domain :QualityInspection;
+    rdfs:range xsd:string;
+    rdfs:label "inspection ID"@en;
+    rdfs:comment "Unique quality inspection identifier."@en.
+:inventoryForProduct a owl:ObjectProperty;
+    rdfs:domain :Inventory;
+    rdfs:range :Product;
+    rdfs:label "inventory for product"@en;
+    rdfs:comment "Links an Inventory record to the stocked Product."@en.
+:inventoryQuantity a owl:DatatypeProperty;
+    rdfs:domain :Inventory;
+    rdfs:range xsd:integer;
+    rdfs:label "inventory quantity"@en;
+    rdfs:comment "Available unit count in plant inventory."@en.
+:linkedToFeature a owl:ObjectProperty;
+    rdfs:domain :FailureMode;
+    rdfs:range :ADASFeature;
+    rdfs:label "linked to feature"@en;
+    rdfs:comment "Traces a FailureMode to the affected ADASFeature."@en.
+:locatedIn a owl:ObjectProperty;
+    rdfs:domain :ManufacturingPlant;
+    rdfs:range :Country;
+    rdfs:label "located in"@en;
+    rdfs:comment "Links a ManufacturingPlant to its Country."@en.
+:manufactures a owl:ObjectProperty;
+    rdfs:domain :ManufacturingPlant;
+    rdfs:range :Product;
+    rdfs:label "manufactures"@en;
+    rdfs:comment "Links a ManufacturingPlant to a Product it manufactures."@en.
+:materialCost a owl:DatatypeProperty;
+    rdfs:domain :ProductionCost;
+    rdfs:range xsd:decimal;
+    rdfs:label "material cost"@en;
+    rdfs:comment "Direct bill-of-materials cost for a batch."@en;
+    :aggregationType "sum";
+    :cubeName "Finance";
+    :measure "totalMaterialCost";
+    :unitFormat "currency".
+:operatesPlant a owl:ObjectProperty;
+    rdfs:domain :BusinessUnit;
+    rdfs:range :ManufacturingPlant;
+    rdfs:label "operates plant"@en;
+    rdfs:comment "Links a BusinessUnit to a ManufacturingPlant it operates."@en.
+:orderDate a owl:DatatypeProperty;
+    rdfs:domain :PurchaseOrder;
+    rdfs:range xsd:dateTime;
+    rdfs:label "order date"@en;
+    rdfs:comment "Date the purchase order was placed."@en.
+:ordersProduct a owl:ObjectProperty;
+    rdfs:domain :PurchaseOrder;
+    rdfs:range :Product;
+    rdfs:label "orders product"@en;
+    rdfs:comment "Links a PurchaseOrder to the ordered Product."@en.
+:placedBy a owl:ObjectProperty;
+    rdfs:domain :Customer;
+    rdfs:range :PurchaseOrder;
+    rdfs:label "placed by"@en;
+    rdfs:comment "Links a Customer to a PurchaseOrder they placed."@en.
+:plantID a owl:DatatypeProperty;
+    rdfs:domain :ManufacturingPlant;
+    rdfs:range xsd:string;
+    rdfs:label "plant ID"@en;
+    rdfs:comment "Unique plant code."@en;
+    :cubeName "Production";
+    :dimension "plantID";
+    :dimensionType "string".
+:plantName a owl:DatatypeProperty;
+    rdfs:domain :ManufacturingPlant;
+    rdfs:range xsd:string;
+    rdfs:label "plant name"@en;
+    rdfs:comment "Human-readable name of the plant."@en;
+    :cubeName "Production";
+    :dimension "plantName";
+    :dimensionType "string".
+:producedOn a owl:ObjectProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range :ProductionLine;
+    rdfs:label "produced on"@en;
+    rdfs:comment "Links a ProductionBatch to the ProductionLine where it was built."@en.
+:producesProduct a owl:ObjectProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range :Product;
+    rdfs:label "produces product"@en;
+    rdfs:comment "Links a ProductionBatch to the Product manufactured."@en.
+:productCategory a owl:DatatypeProperty;
+    rdfs:domain :Product;
+    rdfs:range xsd:string;
+    rdfs:label "product category"@en;
+    rdfs:comment "Product category."@en;
+    :cubeName "Product";
+    :dimension "productCategory";
+    :dimensionType "string".
+:productID a owl:DatatypeProperty;
+    rdfs:domain :Product;
+    rdfs:range xsd:string;
+    rdfs:label "product ID"@en;
+    rdfs:comment "Unique product SKU/part identifier."@en.
+:productName a owl:DatatypeProperty;
+    rdfs:domain :Product;
+    rdfs:range xsd:string;
+    rdfs:label "product name"@en;
+    rdfs:comment "Commercial name of the product."@en;
+    :cubeName "Product";
+    :dimension "productName";
+    :dimensionType "string".
+:productVersion a owl:DatatypeProperty;
+    rdfs:domain :Product;
+    rdfs:range xsd:string;
+    rdfs:label "product version"@en;
+    rdfs:comment "Hardware/product release version."@en.
+:productionCost a owl:DatatypeProperty;
+    rdfs:domain :ProductionCost;
+    rdfs:range xsd:decimal;
+    rdfs:label "production cost"@en;
+    rdfs:comment "Total manufacturing cost for a batch."@en;
+    :aggregationType "sum";
+    :cubeName "Finance";
+    :measure "totalProductionCost";
+    :unitFormat "currency".
+:productionDate a owl:DatatypeProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range xsd:dateTime;
+    rdfs:label "production date"@en;
+    rdfs:comment "Timestamp of batch production."@en;
+    :cubeName "Production";
+    :dimension "productionDate";
+    :dimensionType "time".
+:productionLineID a owl:DatatypeProperty;
+    rdfs:domain :ProductionLine;
+    rdfs:range xsd:string;
+    rdfs:label "production line ID"@en;
+    rdfs:comment "Unique identifier of a production line."@en.
+:productionQuantity a owl:DatatypeProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range xsd:integer;
+    rdfs:label "production quantity"@en;
+    rdfs:comment "Units produced in the batch."@en;
+    :aggregationType "sum";
+    :cubeName "Production";
+    :measure "totalProductionQuantity";
+    :unitFormat "number".
+:productionStatus a owl:DatatypeProperty;
+    rdfs:domain :ProductionBatch;
+    rdfs:range xsd:string;
+    rdfs:label "production status"@en;
+    rdfs:comment "Execution status of the batch."@en;
+    :cubeName "Production";
+    :dimension "productionStatus";
+    :dimensionType "string".
+:purchaseOrderID a owl:DatatypeProperty;
+    rdfs:domain :PurchaseOrder;
+    rdfs:range xsd:string;
+    rdfs:label "purchase order ID"@en;
+    rdfs:comment "Unique customer purchase order number."@en.
+:revenueAmount a owl:DatatypeProperty;
+    rdfs:domain :Revenue;
+    rdfs:range xsd:decimal;
+    rdfs:label "revenue amount"@en;
+    rdfs:comment "Recognized sales revenue amount."@en;
+    :aggregationType "sum";
+    :cubeName "Finance";
+    :measure "totalRevenueAmount";
+    :unitFormat "currency".
+:severity a owl:DatatypeProperty;
+    rdfs:domain :Defect;
+    rdfs:range xsd:string;
+    rdfs:label "severity"@en;
+    rdfs:comment "Severity level (Critical, Major, Minor)."@en.
+:shipmentDate a owl:DatatypeProperty;
+    rdfs:domain :Shipment;
+    rdfs:range xsd:dateTime;
+    rdfs:label "shipment date"@en;
+    rdfs:comment "Date the shipment departed."@en.
+:shipmentID a owl:DatatypeProperty;
+    rdfs:domain :Shipment;
+    rdfs:range xsd:string;
+    rdfs:label "shipment ID"@en;
+    rdfs:comment "Unique logistics shipment tracking ID."@en.
+:storedAt a owl:ObjectProperty;
+    rdfs:domain :Product;
+    rdfs:range :ManufacturingPlant;
+    rdfs:label "stored at"@en;
+    rdfs:comment "Links a Product to a ManufacturingPlant where it is stored."@en.
+:suppliedBy a owl:ObjectProperty;
+    rdfs:domain :ElectronicComponent;
+    rdfs:range :Supplier;
+    rdfs:label "supplied by"@en;
+    rdfs:comment "Links an ElectronicComponent to its Supplier."@en.
+:supplierCountry a owl:DatatypeProperty;
+    rdfs:domain :Supplier;
+    rdfs:range xsd:string;
+    rdfs:label "supplier country"@en;
+    rdfs:comment "Country where the supplier is headquartered."@en.
+:supplierID a owl:DatatypeProperty;
+    rdfs:domain :Supplier;
+    rdfs:range xsd:string;
+    rdfs:label "supplier ID"@en;
+    rdfs:comment "Unique supplier identifier."@en.
+:supplierName a owl:DatatypeProperty;
+    rdfs:domain :Supplier;
+    rdfs:range xsd:string;
+    rdfs:label "supplier name"@en;
+    rdfs:comment "Name of the supplier."@en;
+    :cubeName "Supplier";
+    :dimension "supplierName";
+    :dimensionType "string".
+:supplierRating a owl:DatatypeProperty;
+    rdfs:domain :Supplier;
+    rdfs:range xsd:decimal;
+    rdfs:label "supplier rating"@en;
+    rdfs:comment "Supplier quality performance rating (0-5)."@en.
+:testCaseID a owl:DatatypeProperty;
+    rdfs:domain :ValidationTest;
+    rdfs:range xsd:string;
+    rdfs:label "test case ID"@en;
+    rdfs:comment "Unique identifier for an ADAS validation test case."@en.
+:testDate a owl:DatatypeProperty;
+    rdfs:domain :ValidationTest;
+    rdfs:range xsd:dateTime;
+    rdfs:label "test date"@en;
+    rdfs:comment "Date when the validation test was executed."@en.
+:testStatus a owl:DatatypeProperty;
+    rdfs:domain :ValidationTest;
+    rdfs:range xsd:string;
+    rdfs:label "test status"@en;
+    rdfs:comment "Execution outcome (Passed, Failed, Blocked)."@en;
+    :cubeName "ADASValidation";
+    :dimension "testStatus";
+    :dimensionType "string".
+:triggersAction a owl:ObjectProperty;
+    rdfs:domain :Defect;
+    rdfs:range :CorrectiveAction;
+    rdfs:label "triggers action"@en;
+    rdfs:comment "Links a Defect to a triggered CorrectiveAction."@en.
+:usesSensor a owl:ObjectProperty;
+    rdfs:domain :ADASFeature;
+    rdfs:range :Sensor;
+    rdfs:label "uses sensor"@en;
+    rdfs:comment "Links an ADASFeature to a perception Sensor."@en.
+:usesSoftware a owl:ObjectProperty;
+    rdfs:domain :ECU;
+    rdfs:range :SoftwareComponent;
+    rdfs:label "uses software"@en;
+    rdfs:comment "Links an ECU to an embedded SoftwareComponent."@en.
+:validatedBy a owl:ObjectProperty;
+    rdfs:domain :ADASFeature;
+    rdfs:range :ValidationTest;
+    rdfs:label "validated by"@en;
+    rdfs:comment "Links an ADASFeature to a ValidationTest."@en.
+:verifiedByTest a owl:ObjectProperty;
+    rdfs:domain :FailureMode;
+    rdfs:range :ValidationTest;
+    rdfs:label "verified by test"@en;
+    rdfs:comment "Links a FailureMode to the ValidationTest that reproduces/verifies it."@en.
+:warrantyAmount a owl:DatatypeProperty;
+    rdfs:domain :WarrantyClaim;
+    rdfs:range xsd:decimal;
+    rdfs:label "warranty amount"@en;
+    rdfs:comment "Financial claim amount for warranty remediation."@en;
+    :aggregationType "sum";
+    :cubeName "Warranty";
+    :measure "totalWarrantyAmount";
+    :unitFormat "currency".

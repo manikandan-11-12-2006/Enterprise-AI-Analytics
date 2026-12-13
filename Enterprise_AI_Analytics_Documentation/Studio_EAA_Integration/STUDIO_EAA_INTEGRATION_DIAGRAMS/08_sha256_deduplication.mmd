@@ -1,0 +1,5 @@
+flowchart TD
+    Art["ParsedOntologyArtifact (checksum_sha256)"] --> Lookup["registry.get_ontology(ontology_id)"]
+    Lookup -->|"Exists & same checksum"| Same["Return 'duplicate_no_change' + touch_sync_status()"]
+    Lookup -->|"New or changed checksum"| Next["next_version = existing.version + 1 (or 1)"]
+    Next --> Write["Write vN/{original.<ext>, normalized.ttl, metadata.json} & Update SQLite"]

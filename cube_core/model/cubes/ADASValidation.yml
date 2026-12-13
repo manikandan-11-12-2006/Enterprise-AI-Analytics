@@ -1,0 +1,59 @@
+cubes:
+  - name: ADASValidation
+    sql: >
+      SELECT
+        t.testCaseID,
+        t.featureID,
+        f.featureName,
+        t.productID,
+        t.testDate,
+        t.testStatus,
+        t.failureMode
+      FROM fact_validation_test t
+      LEFT JOIN dim_adas_feature f ON t.featureID = f.featureID
+      LEFT JOIN dim_product p ON t.productID = p.productID
+
+    joins:
+      - name: Product
+        sql: "{CUBE}.productID = {Product}.productID"
+        relationship: many_to_one
+
+    measures:
+      - name: testCount
+        type: count
+
+      - name: passedTestCount
+        type: count
+        filters:
+          - sql: "{CUBE}.testStatus = 'Passed'"
+
+    dimensions:
+      - name: testCaseID
+        sql: testCaseID
+        type: string
+        primary_key: true
+        public: true
+
+      - name: testStatus
+        sql: testStatus
+        type: string
+
+      - name: featureID
+        sql: featureID
+        type: string
+
+      - name: featureName
+        sql: featureName
+        type: string
+
+      - name: productID
+        sql: productID
+        type: string
+
+      - name: failureMode
+        sql: failureMode
+        type: string
+
+      - name: testDate
+        sql: testDate
+        type: time

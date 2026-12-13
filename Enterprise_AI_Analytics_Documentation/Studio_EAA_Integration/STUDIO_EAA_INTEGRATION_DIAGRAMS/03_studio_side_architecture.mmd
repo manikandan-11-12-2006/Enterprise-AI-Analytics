@@ -1,0 +1,8 @@
+flowchart TB
+    WS["OntologyWorkspace.tsx (Publish/Retry Sync, Debounced Sync)"] --> API["src/api.ts (/api/eaa-sync/*)"]
+    API --> Exp["server/src/index.ts (Express 4, :4001)"]
+    Exp --> Store["server/src/store.ts (Firebase RTDB / projects.json)"]
+    Exp --> Mgr["server/src/eaaSync.ts (EaaSyncManager)"]
+    Mgr --> Queue["inFlightByProject + seqByProject (Sequential & Stale Guard)"]
+    Queue --> Sign["buildSignedSyncRequest() + EAA_SYNC_SECRET"]
+    Sign -->|"15s AbortController Timeout"| EAA["EAA /api/ontologies/sync"]

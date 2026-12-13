@@ -1,0 +1,89 @@
+cubes:
+  - name: Production
+    sql: >
+      SELECT
+        b.batchNumber,
+        b.workOrderID,
+        b.productID,
+        p.productName,
+        b.productionLineID,
+        l.lineName,
+        b.plantID,
+        pl.plantName,
+        pl.country,
+        pl.region,
+        b.productionDate,
+        b.productionQuantity,
+        b.productionStatus
+      FROM fact_production_batch b
+      LEFT JOIN dim_product p ON b.productID = p.productID
+      LEFT JOIN dim_production_line l ON b.productionLineID = l.productionLineID
+      LEFT JOIN dim_plant pl ON b.plantID = pl.plantID
+
+    joins:
+      - name: Quality
+        sql: "{CUBE}.batchNumber = {Quality}.batchNumber"
+        relationship: one_to_many
+
+      - name: Product
+        sql: "{CUBE}.productID = {Product}.productID"
+        relationship: many_to_one
+
+    measures:
+      - name: totalProductionQuantity
+        sql: productionQuantity
+        type: sum
+
+      - name: batchCount
+        type: count
+
+    dimensions:
+      - name: batchNumber
+        sql: batchNumber
+        type: string
+        primary_key: true
+        public: true
+
+      - name: workOrderID
+        sql: workOrderID
+        type: string
+
+      - name: productID
+        sql: productID
+        type: string
+
+      - name: productName
+        sql: productName
+        type: string
+
+      - name: productionLineID
+        sql: productionLineID
+        type: string
+
+      - name: lineName
+        sql: lineName
+        type: string
+
+      - name: plantID
+        sql: plantID
+        type: string
+
+      - name: plantName
+        sql: plantName
+        type: string
+
+      - name: country
+        sql: country
+        type: string
+
+      - name: region
+        sql: region
+        type: string
+
+      - name: productionStatus
+        sql: productionStatus
+        type: string
+
+      - name: productionDate
+        sql: productionDate
+        type: time

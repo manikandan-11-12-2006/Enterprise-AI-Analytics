@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    participant UI as OntologyLibrary.jsx
+    participant API as FastAPI /api/ontologies
+    participant Act as OntologyActivationService
+    participant Conn as _SHARED_CONNECTOR
+    participant Reg as OntologyRegistry
+
+    UI->>API: GET /api/ontologies/{id}/activation-check
+    API->>Act: check_activation(id)
+    Act->>Act: Load normalized.ttl, check >0 triples & CubeSemanticMapper
+    Act-->>UI: {eligible: true, cube_compatible, notes}
+    UI->>API: POST /api/ontologies/{id}/activate
+    API->>Act: activate(id)
+    Act->>Act: Build & validate new OntologyConnector BEFORE locking
+    Act->>Conn: Acquire _SHARED_CONNECTOR_LOCK & swap connector atomically
+    Act->>Reg: Mark ontology_id active
+    Act-->>UI: 200 OK (Activated)
+    Note over UI,Reg: Rollback to Default
+    UI->>API: POST /api/ontologies/deactivate
+    API->>Act: deactivate_to_default()
+    Act->>Conn: Atomic swap back to automotive_enterprise_intelligence.ttl
+    Act-->>UI: 200 OK (Default restored)

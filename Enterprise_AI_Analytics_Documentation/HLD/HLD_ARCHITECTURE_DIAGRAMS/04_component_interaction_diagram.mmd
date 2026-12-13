@@ -1,0 +1,11 @@
+flowchart LR
+    App["App.jsx / OntologyLibrary.jsx"] -->|REST| FastAPI["backend/api/app.py"]
+    FastAPI --> Sess["session_store.py (SQLite)"]
+    FastAPI --> Sec["middleware.py / rate_limiter.py / audit_logger.py"]
+    FastAPI --> Act["activation.py / importer.py / synchronizer.py"]
+    FastAPI --> ADK["agent.py (Gemini 2.5 Flash)"]
+    ADK --> T1["ontology_lookup"] --> Conn["ontology_connector.py"] --> Qry["ontology_query.py"]
+    ADK --> T2["cube_metadata_lookup"] --> Val["cube_schema_validator.py"]
+    ADK --> T3["query_cube"] --> Authz["authorization.py"] --> CC["cube_client.py"] --> Cube["Cube Core 1.8.39"] --> Duck["DuckDB"]
+    ADK --> T4["result_formatter"] --> VP["VisualizationPanel.jsx"]
+    Studio["valeo-webprotege Express 4"] -->|HMAC-SHA256| FastAPI

@@ -1,0 +1,13 @@
+flowchart LR
+    Src["Source: Studio Sync (.ttl) OR Manual Upload (.ttl, .owl, .rdf, .jsonld)"]
+    Parse["RDFLib Parse & Normalize to Turtle"]
+    Check["Compute SHA-256 Checksum"]
+    Dedup{"Checksum matches latest version?"}
+    NoOp["Return duplicate_no_change (existing version)"]
+    Store["Write original.<ext>, normalized.ttl, metadata.json"]
+    Reg["Register in ontology_registry & ontology_versions (is_active=0)"]
+    Lib["Visible in Ontology Library (Inactive by Default)"]
+
+    Src --> Parse --> Check --> Dedup
+    Dedup -->|"Yes"| NoOp
+    Dedup -->|"No"| Store --> Reg --> Lib

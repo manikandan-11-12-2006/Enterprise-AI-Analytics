@@ -1,0 +1,17 @@
+{
+  "checksum_sha256": "af27f6780d3d125df7554959d8aedff32f890801fe2be32f7b33196e1f6f3ef0",
+  "class_count": 1,
+  "created_at": "2026-12-12T16:14:35.166995+00:00",
+  "cube_compatible": false,
+  "datatype_property_count": 0,
+  "detected_format": "turtle",
+  "individual_count": 1,
+  "object_property_count": 0,
+  "ontology_id": "manual-browser-test-ontology",
+  "ontology_iri": "https://example.org/ontology/manual-browser-test",
+  "ontology_name": "Manual Browser Test Ontology",
+  "source_project_id": null,
+  "source_type": "manual_upload",
+  "triple_count": 7,
+  "version": 1
+}

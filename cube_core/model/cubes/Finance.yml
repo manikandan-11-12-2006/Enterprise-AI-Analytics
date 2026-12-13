@@ -1,0 +1,89 @@
+cubes:
+  - name: Finance
+    sql: >
+      SELECT
+        costID AS recordID,
+        'ProductionCost' AS recordType,
+        currency,
+        plantID,
+        productID,
+        batchNumber,
+        CAST(NULL AS VARCHAR) AS purchaseOrderID,
+        costDate AS recordDate,
+        materialCost,
+        productionCost,
+        CAST(NULL AS DECIMAL(12,2)) AS revenueAmount
+      FROM fact_production_cost
+      UNION ALL
+      SELECT
+        revenueID AS recordID,
+        'Revenue' AS recordType,
+        currency,
+        CAST(NULL AS VARCHAR) AS plantID,
+        productID,
+        CAST(NULL AS VARCHAR) AS batchNumber,
+        purchaseOrderID,
+        revenueDate AS recordDate,
+        CAST(NULL AS DECIMAL(12,2)) AS materialCost,
+        CAST(NULL AS DECIMAL(12,2)) AS productionCost,
+        revenueAmount
+      FROM fact_revenue
+
+    joins:
+      - name: Product
+        sql: "{CUBE}.productID = {Product}.productID"
+        relationship: many_to_one
+
+    measures:
+      - name: totalProductionCost
+        sql: COALESCE(productionCost, 0)
+        type: sum
+        filters:
+          - sql: "{CUBE}.recordType = 'ProductionCost'"
+
+      - name: totalMaterialCost
+        sql: COALESCE(materialCost, 0)
+        type: sum
+        filters:
+          - sql: "{CUBE}.recordType = 'ProductionCost'"
+
+      - name: totalRevenueAmount
+        sql: COALESCE(revenueAmount, 0)
+        type: sum
+        filters:
+          - sql: "{CUBE}.recordType = 'Revenue'"
+
+    dimensions:
+      - name: recordID
+        sql: recordID
+        type: string
+        primary_key: true
+        public: false
+
+      - name: recordType
+        sql: recordType
+        type: string
+
+      - name: currency
+        sql: currency
+        type: string
+
+      - name: plantID
+        sql: plantID
+        type: string
+
+      - name: productID
+        sql: productID
+        type: string
+
+      - name: batchNumber
+        sql: batchNumber
+        type: string
+
+      - name: purchaseOrderID
+        sql: purchaseOrderID
+        type: string
+
+      - name: recordDate
+        sql: recordDate
+        type: time

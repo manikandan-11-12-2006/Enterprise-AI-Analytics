@@ -1,0 +1,11 @@
+flowchart TD
+    In["ontology_lookup(business_term, include_traceability)"] --> T1["Tier 1: Exact IRI / Local Name (exact)"]
+    T1 --> T2["Tier 2: Normalized Name (high)"]
+    T2 --> T3["Tier 3: rdfs:label / skos:prefLabel (high/medium)"]
+    T3 --> T4["Tier 4: rdfs:comment / Description (low)"]
+    T4 --> Rank["Deduplicate by URI, Deterministic rank_tier Sort, Cap 25"]
+    Rank --> Route{"Braking Query?"}
+    Route -->|"Yes"| Brk["query_braking_diagnostic_evidence() + query_scenario_evidence()"]
+    Route -->|"No"| Ent["query_manufacturing_to_warranty_trace() + CubeSemanticMapper"]
+    Brk --> Ev["Classify: explicit_ontology_relationship, literal_ontology_evidence, derived_observation, unavailable"]
+    Ent --> Ev

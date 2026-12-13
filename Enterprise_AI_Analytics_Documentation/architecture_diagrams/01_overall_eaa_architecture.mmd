@@ -1,0 +1,25 @@
+flowchart TB
+    User["User / Engineer Browser"]
+    UI["EAA React 18 + Vite 5 Frontend (Port 5173)"]
+    API["EAA FastAPI + Security Middleware (Port 8000)"]
+    ADK["Google ADK 2.11.0 + Gemini 2.5 Flash"]
+    RDF["RDFLib 7.6.0 + SPARQL 1.1 Active Graph"]
+    LIB["Ontology Library & Version Store"]
+    CUBE["Cube Core 1.8.39 (Port 4000)"]
+    DUCK["DuckDB (automotive_synthetic.duckdb)"]
+    SQLITE["SQLite WAL Persistence (analytics_sessions.db)"]
+    STUDIO["Valeo Ontology Studio (React 19 + Express 4, Port 4001)"]
+    FB["Firebase Realtime Database"]
+
+    User --> UI
+    UI -->|"/api/* REST"| API
+    API --> ADK
+    API --> LIB
+    API --> SQLITE
+    ADK -->|"ontology_lookup"| RDF
+    ADK -->|"cube_metadata_lookup / query_cube"| CUBE
+    ADK -->|"Session & Context"| SQLITE
+    LIB -->|"Atomic Swap"| RDF
+    CUBE --> DUCK
+    STUDIO -->|"HMAC-SHA256 POST /api/ontologies/sync"| API
+    STUDIO <--> FB

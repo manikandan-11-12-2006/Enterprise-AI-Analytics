@@ -1,0 +1,15 @@
+flowchart TD
+    Req["Incoming POST /api/ontologies/sync"] --> Secret{"ONTOLOGY_SYNC_SECRET configured?"}
+    Secret -->|"No"| E503["503 SYNC_NOT_CONFIGURED"]
+    Secret -->|"Yes"| Headers{"Required headers & formats valid?"}
+    Headers -->|"No"| E401H["401 SYNC_MISSING_HEADERS / INVALID_FORMAT"]
+    Headers -->|"Yes"| Skew{"|now - timestamp| <= 300s?"}
+    Skew -->|"No"| E401T["401 SYNC_TIMESTAMP_EXPIRED"]
+    Skew -->|"Yes"| Sig{"hmac.compare_digest(expected, sig)?"}
+    Sig -->|"No"| E401S["401 SYNC_INVALID_SIGNATURE"]
+    Sig -->|"Yes"| Nonce{"consume_sync_nonce(nonce) unique?"}
+    Nonce -->|"No"| E401R["401 SYNC_REPLAY_DETECTED"]
+    Nonce -->|"Yes"| Idemp{"Idempotency key exists?"}
+    Idemp -->|"Yes, same SHA-256"| Cache["Return cached 200 response"]
+    Idemp -->|"Yes, different SHA-256"| E409["409 IDEMPOTENCY_CONFLICT"]
+    Idemp -->|"No"| Process["Parse RDF, Store Version, Record Sync Event"]

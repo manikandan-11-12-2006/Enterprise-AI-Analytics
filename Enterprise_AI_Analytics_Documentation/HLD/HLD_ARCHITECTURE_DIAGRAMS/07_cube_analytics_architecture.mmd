@@ -1,0 +1,7 @@
+flowchart LR
+    T["query_cube()"] --> Auth["authorize_cube_query() (RBAC + ABAC)"]
+    Auth --> JWT["Mint HS256 JWT (sub, role, plantIDs, 300s TTL)"]
+    JWT --> CC["CubeClient (httpx -> :4000/cubejs-api/v1/load)"]
+    CC --> QR["cube.js queryRewrite() (Inject plantID filters)"]
+    QR --> Models["8 Cubes: Production, Quality, Finance, Sales, Product, Supplier, ADASValidation, Warranty"]
+    Models --> Duck["DuckDB (automotive_synthetic.duckdb)"]

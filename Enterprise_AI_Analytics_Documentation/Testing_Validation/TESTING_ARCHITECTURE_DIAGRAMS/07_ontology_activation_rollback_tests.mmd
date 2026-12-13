@@ -1,0 +1,4 @@
+flowchart LR
+    Act["test_stage5_activation.py (3 tests)"] --> A1["Activate valid -> lookup works -> rollback to default -> Cube preserved"]
+    Act --> A2["Failed activation (corrupt/missing) -> preserves previous active graph & RBAC"]
+    Act --> A3["Concurrent activation + SPARQL querying -> thread-safe under RLock"]

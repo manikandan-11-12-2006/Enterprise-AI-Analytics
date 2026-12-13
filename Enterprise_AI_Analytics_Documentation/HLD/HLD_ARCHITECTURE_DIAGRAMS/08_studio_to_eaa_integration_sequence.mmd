@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant Author as Author (Browser)
+    participant SUI as Studio React 19
+    participant SExp as Studio Express 4 (:4001)
+    participant FB as Firebase RTDB
+    participant EAA as EAA FastAPI (:8000)
+
+    Author->>SUI: Edit & Save Ontology
+    SUI->>SExp: Save Project
+    SExp->>FB: Persist & Fetch Authoritative Project
+    SExp->>SExp: Serialize Turtle + Sign HMAC-SHA256 (Server Secret)
+    SExp->>EAA: POST /api/ontologies/sync
+    EAA->>EAA: Verify Signature, 300s Skew, Nonce, Idempotency
+    EAA->>EAA: Parse RDF, SHA-256 Dedup, Store Immutable vN
+    EAA-->>SExp: 200 OK {ontology_id, version}

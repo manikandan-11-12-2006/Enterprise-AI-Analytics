@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Exp as Studio Express (:4001)
+    participant EAA as EAA FastAPI (:8000)
+    participant Ver as StudioSyncVerifier
+
+    Exp->>Exp: rawBodyBytes = UTF8(JSON(OntologySyncRequest))
+    Exp->>Exp: canonical = POST\n/api/ontologies/sync\nts\nnonce\nidemp\nsha256(body)
+    Exp->>Exp: sig = "sha256=" + HMAC_SHA256(EAA_SYNC_SECRET, canonical)
+    Exp->>EAA: POST /api/ontologies/sync + X-Sync-* headers
+    EAA->>Ver: verify_and_check_idempotency(body_bytes, headers)
+    Ver->>Ver: Recompute canonical & expected_sig with ONTOLOGY_SYNC_SECRET
+    Ver->>Ver: hmac.compare_digest(expected_sig, sig)
+    Ver-->>EAA: Valid / Cached / StudioSyncAuthError

@@ -1,0 +1,8 @@
+flowchart LR
+    Bytes["UTF-8 Bytes + Format"] --> NonEmpty{"Non-empty & supported ext?"}
+    NonEmpty -->|"No"| E400["400/422 OntologyValidationError"]
+    NonEmpty -->|"Yes"| Parse["RDFLib Graph.parse()"]
+    Parse -->|"Syntax Error"| E422["422 Parse Failure + Audit Log"]
+    Parse -->|"OK"| Triples{"triple_count > 0?"}
+    Triples -->|"No"| E422E["422 Empty Graph"]
+    Triples -->|"Yes"| Stats["Extract IRI, Classes, Individuals, Object/Data Props, Normalize Turtle"]

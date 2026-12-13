@@ -1,0 +1,4 @@
+flowchart LR
+    VM["OntologyVersionManager.commit_artifact()"] --> Reg["ontology_registry + ontology_versions (SQLite)"]
+    Reg --> API["GET /api/ontologies & /versions & /preview"]
+    API --> UI["OntologyLibrary.jsx (Source: Studio Sync, Version, Triples, Classes, Status)"]

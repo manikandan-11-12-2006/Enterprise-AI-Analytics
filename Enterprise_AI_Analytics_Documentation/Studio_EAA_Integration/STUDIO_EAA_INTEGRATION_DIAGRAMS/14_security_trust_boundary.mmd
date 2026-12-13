@@ -1,0 +1,14 @@
+flowchart TB
+    subgraph Browser["Untrusted Browser Zone"]
+        SUI["Studio React 19 UI (NO EAA_SYNC_SECRET)"]
+        EUI["EAA React 18 UI"]
+    end
+    subgraph StudioSrv["Trusted Studio Express (:4001)"]
+        Exp["Holds EAA_SYNC_SECRET; signs canonical HMAC-SHA256"]
+    end
+    subgraph EAASrv["Trusted EAA FastAPI (:8000)"]
+        Ver["Holds ONTOLOGY_SYNC_SECRET; validates HMAC, 300s skew, nonce, idempotency, 5 MB limit"]
+        Reg["SQLite Registry + Versioned Files + Audit Logger"]
+    end
+    SUI --> Exp -->|"HMAC-SHA256"| Ver --> Reg
+    EUI -->|"CSRF / Rate-Limited REST"| Ver

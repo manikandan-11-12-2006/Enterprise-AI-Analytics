@@ -1,0 +1,6 @@
+flowchart LR
+    V1["v1 Created (is_active=0)"] --> Dup["Identical Sync -> Reuse v1"]
+    V1 --> V2["Modified Sync -> Create v2 (v1 preserved)"]
+    V2 --> Preview["Preview & Activation Check"]
+    Preview --> Active["Activate v2 (is_active=1)"]
+    Active --> Roll["Rollback to Default Ontology"]

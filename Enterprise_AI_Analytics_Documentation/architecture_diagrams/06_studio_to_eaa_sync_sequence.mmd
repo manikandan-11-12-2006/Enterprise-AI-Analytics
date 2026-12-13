@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    participant User as Ontology Author
+    participant SUI as Studio React 19 UI
+    participant SAPI as Studio Express 4 Server
+    participant FB as Firebase RTDB / Store
+    participant EAA as EAA FastAPI (/api/ontologies/sync)
+    participant Reg as OntologyRegistry (SQLite)
+
+    User->>SUI: Edit & Save Ontology Project
+    SUI->>SAPI: PUT /api/projects/:id/entities (or POST sync)
+    SAPI->>FB: Persist project state
+    SAPI->>FB: Fetch authoritative project data
+    SAPI->>SAPI: Serialize to Turtle (.ttl)
+    SAPI->>SAPI: Compute SHA-256(body), Nonce, Timestamp, Idempotency Key
+    SAPI->>SAPI: Sign canonical message with EAA_SYNC_SECRET (HMAC-SHA256)
+    SAPI->>EAA: POST /api/ontologies/sync (Headers + JSON body)
+    EAA->>EAA: StudioSyncVerifier.verify_and_check_idempotency()
+    EAA->>EAA: Parse Turtle via RDFLib & compute checksum_sha256
+    EAA->>Reg: Deduplicate or create immutable v(N+1)
+    EAA-->>SAPI: 200 OK {status, ontology_id, version}
+    SAPI-->>SUI: Update EAA Sync Status

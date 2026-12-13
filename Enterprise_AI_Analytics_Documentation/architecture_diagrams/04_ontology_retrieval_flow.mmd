@@ -1,0 +1,12 @@
+flowchart TD
+    Q["ontology_lookup(business_term, include_traceability)"] --> Norm["Normalize query term & token split"]
+    Norm --> Tier1["Tier 1: Exact IRI or Local Name Match (rank_tier=1, exact)"]
+    Tier1 --> Tier2["Tier 2: Normalized Name Match (rank_tier=2, high)"]
+    Tier2 --> Tier3["Tier 3: rdfs:label / skos:prefLabel Match (rank_tier=3, high/medium)"]
+    Tier3 --> Tier4["Tier 4: rdfs:comment / Description Match (rank_tier=4, low)"]
+    Tier4 --> Dedup["Deduplicate by URI, Sort by rank_tier, Limit 25 (flag results_truncated)"]
+    Dedup --> DomainCheck{"Is query braking-specific?"}
+    DomainCheck -->|"Yes"| Braking["Run query_braking_diagnostic_evidence() & query_scenario_evidence()"]
+    DomainCheck -->|"No (Enterprise)"| Enterprise["Run query_manufacturing_to_warranty_trace() & CubeSemanticMapper"]
+    Braking --> Out["Return classified entities, explicit indicatesFault, triples, scenario_evidence"]
+    Enterprise --> Out

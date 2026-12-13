@@ -1,0 +1,69 @@
+cubes:
+  - name: Warranty
+    sql: >
+      SELECT
+        w.claimID,
+        w.productID,
+        p.productName,
+        w.customerID,
+        c.customerName,
+        w.claimDate,
+        w.warrantyAmount,
+        w.currency,
+        w.failureMode,
+        w.claimStatus
+      FROM fact_warranty_claim w
+      LEFT JOIN dim_product p ON w.productID = p.productID
+      LEFT JOIN dim_customer c ON w.customerID = c.customerID
+
+    joins:
+      - name: Product
+        sql: "{CUBE}.productID = {Product}.productID"
+        relationship: many_to_one
+
+    measures:
+      - name: totalWarrantyAmount
+        sql: warrantyAmount
+        type: sum
+
+      - name: claimCount
+        type: count
+
+    dimensions:
+      - name: claimID
+        sql: claimID
+        type: string
+        primary_key: true
+        public: true
+
+      - name: productID
+        sql: productID
+        type: string
+
+      - name: productName
+        sql: productName
+        type: string
+
+      - name: customerID
+        sql: customerID
+        type: string
+
+      - name: customerName
+        sql: customerName
+        type: string
+
+      - name: currency
+        sql: currency
+        type: string
+
+      - name: claimStatus
+        sql: claimStatus
+        type: string
+
+      - name: failureMode
+        sql: failureMode
+        type: string
+
+      - name: claimDate
+        sql: claimDate
+        type: time

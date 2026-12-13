@@ -1,0 +1,9 @@
+flowchart TB
+    A["Flow D: Studio -> Firebase -> Express (HMAC) -> FastAPI -> Versioned Store -> Library"]
+    B["Flow E: User -> Activation API -> Validation -> Atomic Connector Swap -> Active Graph"]
+    C["Flow A: User -> React -> FastAPI -> ADK -> Gemini -> Tools -> Evidence -> Response"]
+    D["Flow B: ADK -> ontology_lookup -> RDFLib -> SPARQL -> Active Graph -> Evidence"]
+    E["Flow C: ADK -> cube_metadata_lookup -> query_cube -> Cube Core -> DuckDB -> result_formatter -> Charts"]
+    A --> B --> C
+    C --> D
+    C --> E

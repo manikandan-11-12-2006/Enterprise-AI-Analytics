@@ -1,0 +1,32 @@
+cubes:
+  - name: Supplier
+    sql: >
+      SELECT
+        supplierID,
+        supplierName,
+        supplierCountry,
+        supplierRating
+      FROM dim_supplier
+
+    measures:
+      - name: supplierCount
+        type: count
+
+      - name: avgSupplierRating
+        sql: supplierRating
+        type: avg
+
+    dimensions:
+      - name: supplierID
+        sql: supplierID
+        type: string
+        primary_key: true
+        public: true
+
+      - name: supplierName
+        sql: supplierName
+        type: string
+
+      - name: supplierCountry
+        sql: supplierCountry
+        type: string

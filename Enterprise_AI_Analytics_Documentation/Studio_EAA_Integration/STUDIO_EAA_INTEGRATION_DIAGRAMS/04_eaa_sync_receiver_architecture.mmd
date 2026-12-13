@@ -1,0 +1,8 @@
+flowchart TB
+    Req["POST /api/ontologies/sync"] --> MW["ApiSecurityMiddleware (5 MB limit, X-Request-ID)"]
+    MW --> RL["SlidingWindowRateLimiter (sync:ip)"]
+    RL --> Ver["StudioSyncVerifier.verify_and_check_idempotency()"]
+    Ver --> Imp["OntologyImportService.aimport_bytes(source_type='studio_sync')"]
+    Imp --> Parser["parser.py (RDFLib Turtle Parse + Stats)"]
+    Parser --> VM["OntologyVersionManager (SHA-256 Dedup)"]
+    VM --> Store["OntologyFileStorage (vN/) + OntologyRegistry (SQLite)"]

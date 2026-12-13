@@ -1,0 +1,7 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://valeo.com/ontology/stage-6-sync-test> a owl:Ontology ;
+    rdfs:label "Stage 6 Sync Test"@en ;
+    rdfs:comment "Stage 6 E2E Sync"@en .
+

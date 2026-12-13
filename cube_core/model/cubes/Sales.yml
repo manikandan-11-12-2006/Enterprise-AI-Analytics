@@ -1,0 +1,59 @@
+cubes:
+  - name: Sales
+    sql: >
+      SELECT
+        po.purchaseOrderID,
+        po.customerID,
+        c.customerName,
+        c.customerSegment,
+        c.region,
+        po.productID,
+        po.orderDate,
+        po.orderQuantity
+      FROM fact_purchase_order po
+      LEFT JOIN dim_customer c ON po.customerID = c.customerID
+      LEFT JOIN dim_product p ON po.productID = p.productID
+
+    joins:
+      - name: Product
+        sql: "{CUBE}.productID = {Product}.productID"
+        relationship: many_to_one
+
+    measures:
+      - name: orderCount
+        type: count
+
+      - name: totalOrderedUnits
+        sql: orderQuantity
+        type: sum
+
+    dimensions:
+      - name: purchaseOrderID
+        sql: purchaseOrderID
+        type: string
+        primary_key: true
+        public: true
+
+      - name: customerID
+        sql: customerID
+        type: string
+
+      - name: customerName
+        sql: customerName
+        type: string
+
+      - name: customerSegment
+        sql: customerSegment
+        type: string
+
+      - name: region
+        sql: region
+        type: string
+
+      - name: productID
+        sql: productID
+        type: string
+
+      - name: orderDate
+        sql: orderDate
+        type: time

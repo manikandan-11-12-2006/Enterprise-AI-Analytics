@@ -1,0 +1,6 @@
+flowchart TD
+    Save["Studio Save to Firebase"] -->|"Succeeds independently"| Sync["Background / Manual EAA Sync"]
+    Sync -->|"EAA Down / Timeout"| Retry["502/504 -> UI shows 'Retry Sync' (Firebase save intact!)"]
+    Sync -->|"Auth Error (401/409/503)"| Audit["EAA Audit Log + Studio Error Banner"]
+    Sync -->|"Bad RDF (400/422)"| Safe["Rejected before storage; Registry untouched"]
+    Sync -->|"200 OK"| Lib["Stored Inactive; Activation failure leaves live graph intact"]

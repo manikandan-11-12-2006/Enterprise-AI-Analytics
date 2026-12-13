@@ -1,0 +1,17 @@
+C4Context
+    title System Context Diagram — Enterprise AI Analytics (EAA) & Valeo Ontology Studio
+    Person(user, "Engineer / Analyst / Author", "Queries analytics & ontologies; authors domain models")
+    System(eaa, "Enterprise AI Analytics (EAA)", "React 18 + FastAPI + Google ADK + RDFLib/SPARQL")
+    System(studio, "Valeo Ontology Studio", "React 19 + Express 4 collaborative ontology authoring")
+    System_Ext(gemini, "Google Gemini 2.5 Flash", "LLM reasoning & tool selection via Google ADK")
+    SystemDb(cube, "Cube Core 1.8.39 + DuckDB", "8 automotive Cube models over synthetic DuckDB")
+    SystemDb(sqlite, "SQLite (WAL Mode)", "ADK sessions, analytical context, registry, nonces")
+    SystemDb(fb, "Firebase Realtime Database", "Studio project persistence")
+
+    Rel(user, eaa, "Uses UI (HTTPS/REST, Port 5173->8000)")
+    Rel(user, studio, "Authors ontologies (Port 5173->4001)")
+    Rel(eaa, gemini, "Orchestrates via ADK 2.11.0")
+    Rel(eaa, cube, "Executes JWT-signed Cube queries (Port 4000)")
+    Rel(eaa, sqlite, "Persists state & registry")
+    Rel(studio, fb, "Persists & fetches projects")
+    Rel(studio, eaa, "Pushes Turtle via HMAC-SHA256 POST /api/ontologies/sync")

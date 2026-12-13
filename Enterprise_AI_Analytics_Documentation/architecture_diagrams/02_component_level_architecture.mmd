@@ -1,0 +1,51 @@
+flowchart LR
+    subgraph Frontend["frontend/ (React 18.3.1 + Vite 5.4.11)"]
+        App["App.jsx"]
+        TH["TransparencyHeader.jsx"]
+        OL["OntologyLibrary.jsx"]
+        VP["VisualizationPanel.jsx"]
+    end
+
+    subgraph BackendAPI["backend/api/ & security/ & auth/"]
+        FastAPI["app.py (FastAPI 0.141.1)"]
+        SecMW["ApiSecurityMiddleware"]
+        RL["SlidingWindowRateLimiter"]
+        Audit["SecurityAuditLogger"]
+        Authz["AuthorizationService (RBAC/ABAC)"]
+        Sess["SqliteSessionService"]
+    end
+
+    subgraph Agent["enterprise_analytics_agent/"]
+        Root["root_agent (Gemini 2.5 Flash)"]
+        T1["ontology_lookup"]
+        T2["cube_metadata_lookup"]
+        T3["query_cube"]
+        T4["result_formatter"]
+    end
+
+    subgraph Ontology["backend/ontology/ & ontology_library/"]
+        Conn["OntologyConnector (_SHARED_CONNECTOR)"]
+        QuerySvc["OntologyQueryService"]
+        ActSvc["OntologyActivationService"]
+        SyncVer["StudioSyncVerifier"]
+        Reg["OntologyRegistry (SQLite)"]
+    end
+
+    subgraph Analytics["cube_core/ & backend/cube/"]
+        CClient["CubeClient (JWT-signed REST)"]
+        CServer["Cube Core 1.8.39 + cube.js"]
+        CModels["8 Cube YAML Schemas"]
+        DuckDB["automotive_synthetic.duckdb"]
+    end
+
+    App --> FastAPI
+    OL --> FastAPI
+    FastAPI --> SecMW --> RL --> Audit
+    FastAPI --> Sess
+    FastAPI --> Root
+    Root --> T1 & T2 & T3 & T4
+    T1 --> Conn --> QuerySvc
+    T2 & T3 --> Authz --> CClient --> CServer
+    CServer --> CModels --> DuckDB
+    FastAPI --> SyncVer --> Reg
+    FastAPI --> ActSvc --> Conn

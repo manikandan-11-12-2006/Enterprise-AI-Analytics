@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    participant User as Author / Analyst
+    participant Studio as Studio (React 19 + Express 4)
+    participant FB as Firebase RTDB
+    participant EAA as EAA FastAPI + Library
+    participant ADK as Google ADK + RDFLib
+
+    User->>Studio: Create/Edit Ontology & Save
+    Studio->>FB: Persist Project
+    Studio->>FB: Fetch Authoritative State
+    Studio->>EAA: HMAC-SHA256 POST /api/ontologies/sync
+    EAA-->>Studio: 200 OK {ontology_id, version}
+    User->>EAA: Inspect & Activate in Ontology Library
+    User->>EAA: Ask Question in Chat UI
+    EAA->>ADK: ontology_lookup() against Active Graph
+    ADK-->>User: Grounded Answer + Inspector Evidence

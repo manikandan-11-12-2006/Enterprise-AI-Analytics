@@ -1,0 +1,17 @@
+{
+  "checksum_sha256": "5d0495c0ddf00da1bfc76221e846eed29ba9587e191738761a991d6d6a2261a1",
+  "class_count": 37,
+  "created_at": "2026-12-12T16:09:45.990206+00:00",
+  "cube_compatible": true,
+  "datatype_property_count": 40,
+  "detected_format": "turtle",
+  "individual_count": 56,
+  "object_property_count": 35,
+  "ontology_id": "automotive-enterprise-intelligence-ontology-5af4a2",
+  "ontology_iri": "https://example.org/ontology/automotive-enterprise-intelligence",
+  "ontology_name": "Automotive Enterprise Intelligence Ontology",
+  "source_project_id": "automotive-enterprise-intelligence-ontology-5af4a2",
+  "source_type": "studio_sync",
+  "triple_count": 1071,
+  "version": 1
+}

@@ -1,0 +1,17 @@
+{
+  "checksum_sha256": "a8db79466b95acd0876ca5830ec0827baf3152dcbcf4634c443fd4f92e717e96",
+  "class_count": 12,
+  "created_at": "2026-12-12T16:38:43.261282+00:00",
+  "cube_compatible": false,
+  "datatype_property_count": 15,
+  "detected_format": "xml",
+  "individual_count": 55,
+  "object_property_count": 15,
+  "ontology_id": "valeo-braking-system-fault-diagnosis-ontology",
+  "ontology_iri": "https://valeo-ontology.netlify.app/ontology/braking-system",
+  "ontology_name": "Valeo Braking System Fault Diagnosis Ontology",
+  "source_project_id": null,
+  "source_type": "manual_upload",
+  "triple_count": 532,
+  "version": 1
+}

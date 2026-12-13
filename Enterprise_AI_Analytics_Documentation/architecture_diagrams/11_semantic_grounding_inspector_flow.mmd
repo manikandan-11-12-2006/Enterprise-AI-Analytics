@@ -1,0 +1,8 @@
+flowchart TD
+    ToolOut["ADK Tool Outputs (ontology_lookup, cube_metadata_lookup, query_cube)"] --> Build["_build_evidence() in backend/api/app.py"]
+    Build --> Match["Tiered Matches: match_type, relevance_category, match_explanation"]
+    Build --> Counts["Separated Counts: total_retrieved_triples vs displayed_triples_count"]
+    Build --> Entities["Classified Entities: classes, individuals, sensors, readings, codes, hypotheses"]
+    Build --> Hyps["Hypothesis Evidence: explicit indicatesFault, genuine rdf_triples, confidence_interpretation"]
+    Build --> Scen["Scenario Evidence: literal_ontology_evidence, derived_observation, missing_relationships"]
+    Match & Counts & Entities & Hyps & Scen --> UI["Semantic Grounding & Results Inspector (App.jsx)"]

@@ -1,0 +1,7 @@
+flowchart TD
+    V["StudioSyncVerifier Tests"] --> G1["Valid sig + nonce + ts -> 200"]
+    V --> G2["Invalid sig -> 401 SYNC_INVALID_SIGNATURE"]
+    V --> G3["Expired ts -> 401 SYNC_TIMESTAMP_EXPIRED"]
+    V --> G4["Replayed nonce -> 401 SYNC_REPLAY_DETECTED"]
+    V --> G5["Idempotency mismatch -> 409 IDEMPOTENCY_CONFLICT"]
+    V --> G6["Missing secret -> 503 SYNC_NOT_CONFIGURED"]

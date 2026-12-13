@@ -1,0 +1,13 @@
+flowchart LR
+    Agent["ADK Agent"] --> Meta["cube_metadata_lookup"]
+    Meta --> SchemaVal["CubeSchemaValidator (8 Cubes)"]
+    Agent --> QTool["query_cube"]
+    QTool --> Authz["authorize_cube_query() (RBAC + ABAC Plant Scope)"]
+    Authz -->|"Denied"| Err["Return Authorization Error + Audit Log"]
+    Authz -->|"Allowed"| Client["CubeClient (Sign HS256 JWT with role & plantIDs)"]
+    Client --> CubeAPI["Cube Core 1.8.39 (/cubejs-api/v1/load)"]
+    CubeAPI --> Rewrite["cube.js queryRewrite() (Inject plantID filters)"]
+    Rewrite --> Duck["DuckDB (automotive_synthetic.duckdb)"]
+    Duck --> Rows["Analytical Rows"]
+    Rows --> Fmt["result_formatter() (Diffs, Totals, Chart Series)"]
+    Fmt --> UI["VisualizationPanel.jsx"]

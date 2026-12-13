@@ -1,0 +1,6 @@
+flowchart TB
+    Tests["tests/ (19 unittest files, 100 test_ functions)"]
+    Tests --> Core["Agent & Tools: test_agent_tools (12), test_api_e2e (3), test_phase11 (4), test_phase13 (4)"]
+    Tests --> Ont["Ontology & Stages: test_ontology_module (4), test_automotive (5), test_ontology_library (3), test_stage5 (3), test_braking (10), test_stage8_1 (6), test_stage8_2 (6), test_stage8_3 (8)"]
+    Tests --> Sec["Security & Persistence: test_phase14_2 (5), test_phase14_3 (5), test_phase14_4 (4), test_phase14_5 (4), test_phase14_concurrency (5)"]
+    Tests --> Cube["Cube: test_live_cube_integration (6), test_phase12_1 (3)"]

@@ -1,0 +1,6 @@
+flowchart LR
+    S1["1. Author in Studio"] --> S2["2. Save to Firebase"] --> S3["3. Fetch Authoritative"]
+    S3 --> S4["4. Serialize Turtle"] --> S5["5. HMAC-SHA256 Sign"] --> S6["6. POST /sync"]
+    S6 --> S7["7. Verify Sig/TS/Nonce/Idemp"] --> S8["8. RDFLib Parse"] --> S9["9. SHA-256 Dedup"]
+    S9 --> S10["10. Immutable vN"] --> S11["11. Ontology Library"] --> S12["12. Inspect & Activate"]
+    S12 --> S13["13. ADK ontology_lookup"]

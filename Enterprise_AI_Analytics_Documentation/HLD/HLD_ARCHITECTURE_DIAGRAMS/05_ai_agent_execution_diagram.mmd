@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant UI as React 18 UI
+    participant API as FastAPI /api/chat
+    participant ADK as Google ADK (Gemini 2.5 Flash)
+    participant Ont as ontology_lookup
+    participant Cube as cube_metadata_lookup / query_cube
+    participant Fmt as result_formatter
+
+    UI->>API: POST /api/chat
+    API->>ADK: Execute root_agent (90s timeout)
+    ADK->>Ont: ontology_lookup(term, include_traceability=True)
+    Ont-->>ADK: Tiered matches, evidence, cube_compatible flag
+    alt Path A: Ontology-Only or cube_compatible=false
+        Note over ADK: Bypass Cube Core; answer from ontology_lookup
+    else Path B: Quantitative Cube Analytics
+        ADK->>Cube: cube_metadata_lookup() & query_cube()
+        Cube-->>ADK: Authorized DuckDB rows
+        ADK->>Fmt: result_formatter(rows)
+        Fmt-->>ADK: Summaries & chart series
+    end
+    ADK-->>API: Final answer + tool_calls
+    API-->>UI: ChatResponse + _build_evidence()

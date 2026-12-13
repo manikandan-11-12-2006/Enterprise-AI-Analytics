@@ -1,0 +1,635 @@
+@prefix : <https://valeo-ontology.netlify.app/ontology/braking-system#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://valeo-ontology.netlify.app/ontology/braking-system> a owl:Ontology ;
+    rdfs:label "Valeo Braking System Fault Diagnosis Ontology"@en ;
+    rdfs:comment "A structured automotive ontology representing braking system components, sensors, electronic control units, failure modes, diagnostic codes, sensor readings, and fault hypotheses for ontology-driven component-level fault diagnosis."@en .
+
+:ECU_Communication_Failure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "ECU Communication Failure"@en ;
+    rdfs:comment "Potential braking failure mode: ECU Communication Failure"@en .
+
+:Hypothesis_Brake_Caliper_Failure a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis Brake Caliper Failure"@en ;
+    rdfs:comment "Mechanical caliper seizure or pad/disc wear may reduce braking torque even if partial pressure is present."@en ;
+    :diagnosticDescription "Mechanical caliper seizure or pad/disc wear may reduce braking torque even if partial pressure is present." ;
+    :faultSeverity "Medium" ;
+    :hypothesisConfidence "0.40" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :Brake_Caliper,
+        :Brake_Disc,
+        :Brake_Pad,
+        :Rear_Brake_Caliper ;
+    :supportedBy :Reading_Brake_Pressure,
+        :Reading_Front_Left_Wheel_Speed .
+
+:Scenario_Brake_Response_Failure_001 a owl:NamedIndividual,
+        :Failure_Event ;
+    rdfs:label "Scenario: Brake Response Failure 001"@en ;
+    rdfs:comment "Illustrative synthetic scenario: vehicle moving at 40 km/h, pedal pressed to 80%, brake pressure only 5 bar, vehicle remains in motion. Missing evidence: physical fluid reservoir level, line leak check, master cylinder pressure test, ABS valve bench check. Multiple fault hypotheses remain open until inspected."@en ;
+    :actualBrakePressure "5" ;
+    :diagnosticDescription "Synthetic scenario: 40 km/h, 80% pedal, 5 bar pressure. Candidate hypotheses: Hydraulic Pressure Loss, Master Cylinder Failure, Brake Line Leakage, ABS Modulator Failure, Pedal Sensor Failure. Requires physical inspection; no single root cause confirmed." ;
+    :expectedBrakePressure "45" ;
+    :pedalPosition "80" ;
+    :vehicleSpeed "40" .
+
+:Vehicle_001 a owl:NamedIndividual,
+        :Vehicle ;
+    rdfs:label "Vehicle_001"@en ;
+    :hasSystem :Braking_System_001 .
+
+:actualBrakePressure a owl:DatatypeProperty ;
+    rdfs:label "actualBrakePressure"@en ;
+    rdfs:comment "Illustrative observed hydraulic brake pressure in bar in simulation."@en ;
+    rdfs:domain :Failure_Event ;
+    rdfs:range xsd:decimal .
+
+:brakePressure a owl:DatatypeProperty ;
+    rdfs:label "brakePressure"@en ;
+    rdfs:domain :Brake_Component ;
+    rdfs:range xsd:decimal .
+
+:communicatesWith a owl:ObjectProperty ;
+    rdfs:label "communicatesWith"@en ;
+    rdfs:domain :Electronic_Control_Unit ;
+    rdfs:range :Electronic_Control_Unit .
+
+:componentID a owl:DatatypeProperty ;
+    rdfs:label "componentID"@en ;
+    rdfs:domain :Brake_Component ;
+    rdfs:range xsd:string .
+
+:componentName a owl:DatatypeProperty ;
+    rdfs:label "componentName"@en ;
+    rdfs:domain :Brake_Component ;
+    rdfs:range xsd:string .
+
+:connectedTo a owl:ObjectProperty ;
+    rdfs:label "connected to"@en ;
+    rdfs:comment "Physical, electrical, or logical connection between two components or systems."@en ;
+    rdfs:domain :Failure_Event ;
+    rdfs:range :Failure_Mode .
+
+:containsComponent a owl:ObjectProperty ;
+    rdfs:label "containsComponent"@en ;
+    rdfs:domain :Braking_System ;
+    rdfs:range :Brake_Component .
+
+:controlledBy a owl:ObjectProperty ;
+    rdfs:label "controlledBy"@en ;
+    rdfs:domain :Braking_System ;
+    rdfs:range :Electronic_Control_Unit .
+
+:diagnosticCodeValue a owl:DatatypeProperty ;
+    rdfs:label "diagnosticCodeValue"@en ;
+    rdfs:domain :Diagnostic_Code ;
+    rdfs:range xsd:string .
+
+:diagnosticDescription a owl:DatatypeProperty ;
+    rdfs:label "diagnosticDescription"@en ;
+    rdfs:comment "Human-readable diagnostic rationale, missing evidence, and inspection guidance."@en ;
+    rdfs:domain :Fault_Hypothesis ;
+    rdfs:range xsd:string .
+
+:expectedBrakePressure a owl:DatatypeProperty ;
+    rdfs:label "expectedBrakePressure"@en ;
+    rdfs:comment "Illustrative expected hydraulic brake pressure in bar for simulation."@en ;
+    rdfs:domain :Failure_Event ;
+    rdfs:range xsd:decimal .
+
+:faultSeverity a owl:DatatypeProperty ;
+    rdfs:label "faultSeverity"@en ;
+    rdfs:comment "Qualitative severity classification of a fault hypothesis (e.g., High, Medium, Low)."@en ;
+    rdfs:domain :Fault_Hypothesis ;
+    rdfs:range xsd:string .
+
+:generatesReading a owl:ObjectProperty ;
+    rdfs:label "generatesReading"@en ;
+    rdfs:domain :Brake_Sensor ;
+    rdfs:range :Sensor_Reading .
+
+:hasFailureMode a owl:ObjectProperty ;
+    rdfs:label "hasFailureMode"@en ;
+    rdfs:domain :Brake_Component ;
+    rdfs:range :Failure_Mode .
+
+:hasSensor a owl:ObjectProperty ;
+    rdfs:label "hasSensor"@en ;
+    rdfs:domain :Brake_Component ;
+    rdfs:range :Brake_Sensor .
+
+:hasSystem a owl:ObjectProperty ;
+    rdfs:label "hasSystem"@en ;
+    rdfs:comment "Associates a vehicle with one of its major vehicle systems."@en ;
+    rdfs:domain :Vehicle ;
+    rdfs:range :Vehicle_System .
+
+:hypothesisConfidence a owl:DatatypeProperty ;
+    rdfs:label "hypothesisConfidence"@en ;
+    rdfs:comment "Illustrative diagnostic confidence score (0.0 to 1.0) for ranking hypotheses."@en ;
+    rdfs:domain :Fault_Hypothesis ;
+    rdfs:range xsd:decimal .
+
+:indicatesFault a owl:ObjectProperty ;
+    rdfs:label "indicatesFault"@en ;
+    rdfs:domain :Diagnostic_Code ;
+    rdfs:range :Fault_Hypothesis .
+
+:inspectionStatus a owl:DatatypeProperty ;
+    rdfs:label "inspectionStatus"@en ;
+    rdfs:comment "Current physical inspection state (e.g., Inspection_Required, Pending_Validation)."@en ;
+    rdfs:domain :Fault_Hypothesis ;
+    rdfs:range xsd:string .
+
+:monitors a owl:ObjectProperty ;
+    rdfs:label "monitors"@en ;
+    rdfs:domain :Brake_Sensor ;
+    rdfs:range :Brake_Component .
+
+:pedalPosition a owl:DatatypeProperty ;
+    rdfs:label "pedalPosition"@en ;
+    rdfs:domain :Brake_Sensor ;
+    rdfs:range xsd:decimal .
+
+:producesCode a owl:ObjectProperty ;
+    rdfs:label "producesCode"@en .
+
+:readingTimestamp a owl:DatatypeProperty ;
+    rdfs:label "readingTimestamp"@en ;
+    rdfs:domain :Sensor_Reading ;
+    rdfs:range xsd:dateTime .
+
+:requiresInspection a owl:ObjectProperty ;
+    rdfs:label "requiresInspection"@en ;
+    rdfs:domain :Fault_Hypothesis ;
+    rdfs:range :Brake_Sensor .
+
+:sendsDataTo a owl:ObjectProperty ;
+    rdfs:label "sendsDataTo"@en ;
+    rdfs:domain :Brake_Sensor ;
+    rdfs:range :Electronic_Control_Unit .
+
+:sensorStatus a owl:DatatypeProperty ;
+    rdfs:label "sensorStatus"@en ;
+    rdfs:domain :Brake_Sensor ;
+    rdfs:range xsd:string .
+
+:supportedBy a owl:ObjectProperty ;
+    rdfs:label "supportedBy"@en ;
+    rdfs:domain :Fault_Hypothesis ;
+    rdfs:range :Brake_Component .
+
+:usesSoftware a owl:ObjectProperty ;
+    rdfs:label "usesSoftware"@en ;
+    rdfs:comment "Associates an ECU with an embedded software module."@en ;
+    rdfs:domain :Electronic_Control_Unit ;
+    rdfs:range :Software_Module .
+
+:vehicleSpeed a owl:DatatypeProperty ;
+    rdfs:label "vehicleSpeed"@en ;
+    rdfs:comment "Illustrative simulated vehicle speed in km/h."@en ;
+    rdfs:domain :Failure_Event ;
+    rdfs:range xsd:decimal .
+
+:wheelSpeed a owl:DatatypeProperty ;
+    rdfs:label "wheelSpeed"@en ;
+    rdfs:domain :Brake_Sensor ;
+    rdfs:range xsd:decimal .
+
+:ABS_Modulator_Failure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "ABS Modulator Failure"@en ;
+    rdfs:comment "Potential braking failure mode: ABS Modulator Failure"@en .
+
+:ABS_Software a owl:NamedIndividual,
+        :Software_Module ;
+    rdfs:label "ABS Software"@en ;
+    rdfs:comment "ABS anti-lock braking control software module"@en .
+
+:Brake_Booster_Failure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Brake Booster Failure"@en ;
+    rdfs:comment "Potential braking failure mode: Brake Booster Failure"@en .
+
+:Brake_Control_Software a owl:NamedIndividual,
+        :Software_Module ;
+    rdfs:label "Brake Control Software"@en ;
+    rdfs:comment "Electronic brake distribution and control software"@en .
+
+:Brake_Fluid_Leakage a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Brake Fluid Leakage"@en ;
+    rdfs:comment "Potential braking failure mode: Brake Fluid Leakage"@en .
+
+:Brake_Light_Switch a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Brake Light Switch"@en ;
+    rdfs:comment "Brake pedal light switch sensor"@en ;
+    :monitors :Brake_Pedal ;
+    :sendsDataTo :ABS_ECU .
+
+:Brake_Line_Blockage a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Brake Line Blockage"@en ;
+    rdfs:comment "Potential braking failure mode: Brake Line Blockage"@en .
+
+:Brake_Pedal_Sensor_Failure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Brake Pedal Sensor Failure"@en ;
+    rdfs:comment "Potential braking failure mode: Brake Pedal Sensor Failure"@en .
+
+:Brake_Pressure_Loss a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Brake Pressure Loss"@en ;
+    rdfs:comment "Potential braking failure mode: Brake Pressure Loss"@en .
+
+:Braking_System_001 a owl:NamedIndividual,
+        :Braking_System ;
+    rdfs:label "Braking_System_001"@en ;
+    :containsComponent :ABS_Hydraulic_Modulator,
+        :Brake_Booster,
+        :Brake_Caliper,
+        :Brake_Disc,
+        :Brake_Fluid,
+        :Brake_Line,
+        :Brake_Pad,
+        :Brake_Pedal,
+        :Master_Cylinder,
+        :Rear_Brake_Caliper ;
+    :controlledBy :ABS_ECU .
+
+:Hypothesis_ECU_Communication_Failure a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis ECU Communication Failure"@en ;
+    rdfs:comment "CAN/ECU communication fault could prevent coordinated ABS/EBD intervention. Requires bus diagnostics."@en ;
+    :diagnosticDescription "CAN/ECU communication fault could prevent coordinated ABS/EBD intervention. Requires bus diagnostics." ;
+    :faultSeverity "Medium" ;
+    :hypothesisConfidence "0.30" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :ABS_Hydraulic_Modulator,
+        :Brake_Pedal_Sensor,
+        :Brake_Pressure_Sensor ;
+    :supportedBy :Reading_Brake_Pedal_Position,
+        :Reading_Brake_Pressure .
+
+:Hypothesis_Hydraulic_Pressure_Loss a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis Hydraulic Pressure Loss"@en ;
+    rdfs:comment "Pedal pressed (80% illustrative) while hydraulic pressure remains low (5 bar illustrative). Inspect fluid level, master cylinder, and lines before confirming."@en ;
+    :diagnosticDescription "Pedal pressed (80% illustrative) while hydraulic pressure remains low (5 bar illustrative). Inspect fluid level, master cylinder, and lines before confirming." ;
+    :faultSeverity "High" ;
+    :hypothesisConfidence "0.78" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :Brake_Fluid,
+        :Brake_Line,
+        :Brake_Pressure_Sensor,
+        :Master_Cylinder ;
+    :supportedBy :Reading_Brake_Pedal_Position,
+        :Reading_Brake_Pressure .
+
+:Hypothesis_Master_Cylinder_Failure a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis Master Cylinder Failure"@en ;
+    rdfs:comment "Internal master cylinder seal bypass could explain low line pressure despite pedal travel. Requires hydraulic bench/pressure test."@en ;
+    :diagnosticDescription "Internal master cylinder seal bypass could explain low line pressure despite pedal travel. Requires hydraulic bench/pressure test." ;
+    :faultSeverity "High" ;
+    :hypothesisConfidence "0.72" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :Brake_Booster,
+        :Master_Cylinder ;
+    :supportedBy :Reading_Brake_Pedal_Position,
+        :Reading_Brake_Pressure .
+
+:Hypothesis_Pedal_Sensor_Failure a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis Pedal Sensor Failure"@en ;
+    rdfs:comment "Pedal position sensor plausibility mismatch cannot be ruled out without independent pedal travel and switch verification."@en ;
+    :diagnosticDescription "Pedal position sensor plausibility mismatch cannot be ruled out without independent pedal travel and switch verification." ;
+    :faultSeverity "Medium" ;
+    :hypothesisConfidence "0.45" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :Brake_Pedal,
+        :Brake_Pedal_Sensor ;
+    :supportedBy :Reading_Brake_Pedal_Position .
+
+:Hypothesis_Wheel_Speed_Sensor_Failure a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis Wheel Speed Sensor Failure"@en ;
+    rdfs:comment "Wheel speed reading plausibility must be cross-checked across all four corners."@en ;
+    :diagnosticDescription "Wheel speed reading plausibility must be cross-checked across all four corners." ;
+    :faultSeverity "Medium" ;
+    :hypothesisConfidence "0.35" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :Front_Left_Wheel_Speed_Sensor,
+        :Front_Right_Wheel_Speed_Sensor,
+        :Rear_Left_Wheel_Speed_Sensor,
+        :Rear_Right_Wheel_Speed_Sensor ;
+    :supportedBy :Reading_Front_Left_Wheel_Speed,
+        :Reading_Front_Right_Wheel_Speed,
+        :Reading_Rear_Left_Wheel_Speed,
+        :Reading_Rear_Right_Wheel_Speed .
+
+:Low_Brake_Fluid a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Low Brake Fluid"@en ;
+    rdfs:comment "Potential braking failure mode: Low Brake Fluid"@en .
+
+:Master_Cylinder_Failure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Master Cylinder Failure"@en ;
+    rdfs:comment "Potential braking failure mode: Master Cylinder Failure"@en .
+
+:SIM_ABS_MODULATOR a owl:NamedIndividual,
+        :Diagnostic_Code ;
+    rdfs:label "SIM_ABS_MODULATOR"@en ;
+    rdfs:comment "Synthetic prototype diagnostic code (SIM_ABS_MODULATOR); not an official OEM or OBD-II code."@en ;
+    :diagnosticCodeValue "SIM_ABS_MODULATOR" ;
+    :indicatesFault :Hypothesis_ABS_Modulator_Failure .
+
+:SIM_BRAKE_FLUID_LOW a owl:NamedIndividual,
+        :Diagnostic_Code ;
+    rdfs:label "SIM_BRAKE_FLUID_LOW"@en ;
+    rdfs:comment "Synthetic prototype diagnostic code (SIM_BRAKE_FLUID_LOW); not an official OEM or OBD-II code."@en ;
+    :diagnosticCodeValue "SIM_BRAKE_FLUID_LOW" ;
+    :indicatesFault :Hypothesis_Brake_Line_Leakage .
+
+:SIM_BRAKE_PEDAL_SENSOR a owl:NamedIndividual,
+        :Diagnostic_Code ;
+    rdfs:label "SIM_BRAKE_PEDAL_SENSOR"@en ;
+    rdfs:comment "Synthetic prototype diagnostic code (SIM_BRAKE_PEDAL_SENSOR); not an official OEM or OBD-II code."@en ;
+    :diagnosticCodeValue "SIM_BRAKE_PEDAL_SENSOR" ;
+    :indicatesFault :Hypothesis_Pedal_Sensor_Failure .
+
+:SIM_ECU_COMMUNICATION a owl:NamedIndividual,
+        :Diagnostic_Code ;
+    rdfs:label "SIM_ECU_COMMUNICATION"@en ;
+    rdfs:comment "Synthetic prototype diagnostic code (SIM_ECU_COMMUNICATION); not an official OEM or OBD-II code."@en ;
+    :diagnosticCodeValue "SIM_ECU_COMMUNICATION" ;
+    :indicatesFault :Hypothesis_ECU_Communication_Failure .
+
+:SIM_LOW_BRAKE_PRESSURE a owl:NamedIndividual,
+        :Diagnostic_Code ;
+    rdfs:label "SIM_LOW_BRAKE_PRESSURE"@en ;
+    rdfs:comment "Synthetic prototype diagnostic code (SIM_LOW_BRAKE_PRESSURE); not an official OEM or OBD-II code."@en ;
+    :diagnosticCodeValue "SIM_LOW_BRAKE_PRESSURE" ;
+    :indicatesFault :Hypothesis_ABS_Modulator_Failure,
+        :Hypothesis_Brake_Line_Leakage,
+        :Hypothesis_Hydraulic_Pressure_Loss,
+        :Hypothesis_Master_Cylinder_Failure .
+
+:SIM_WHEEL_SPEED_SENSOR a owl:NamedIndividual,
+        :Diagnostic_Code ;
+    rdfs:label "SIM_WHEEL_SPEED_SENSOR"@en ;
+    rdfs:comment "Synthetic prototype diagnostic code (SIM_WHEEL_SPEED_SENSOR); not an official OEM or OBD-II code."@en ;
+    :diagnosticCodeValue "SIM_WHEEL_SPEED_SENSOR" ;
+    :indicatesFault :Hypothesis_Wheel_Speed_Sensor_Failure .
+
+:Worn_Brake_Pads a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Worn Brake Pads"@en ;
+    rdfs:comment "Potential braking failure mode: Worn Brake Pads"@en .
+
+:Brake_Booster a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake_Booster"@en ;
+    :hasFailureMode :Brake_Booster_Failure .
+
+:Brake_Caliper_Seizure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Brake Caliper Seizure"@en ;
+    rdfs:comment "Potential braking failure mode: Brake Caliper Seizure"@en .
+
+:Brake_Disc a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake Disc"@en ;
+    rdfs:comment "Brake rotor disc"@en .
+
+:Brake_Pad a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake Pad"@en ;
+    rdfs:comment "Friction brake pad assembly"@en ;
+    :hasFailureMode :Worn_Brake_Pads .
+
+:Front_Left_Wheel_Speed_Sensor a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Front_Left_Wheel_Speed_Sensor"@en ;
+    :generatesReading :Reading_Front_Left_Wheel_Speed ;
+    :hasFailureMode :Wheel_Speed_Sensor_Failure ;
+    :monitors :Brake_Caliper ;
+    :sendsDataTo :ABS_ECU .
+
+:Front_Right_Wheel_Speed_Sensor a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Front Right Wheel Speed Sensor"@en ;
+    rdfs:comment "Front-right wheel speed sensor"@en ;
+    :generatesReading :Reading_Front_Right_Wheel_Speed ;
+    :hasFailureMode :Wheel_Speed_Sensor_Failure ;
+    :monitors :Brake_Caliper ;
+    :sendsDataTo :ABS_ECU .
+
+:Hypothesis_ABS_Modulator_Failure a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis ABS Modulator Failure"@en ;
+    rdfs:comment "Stuck dump/isolation valve in ABS hydraulic modulator may vent pressure abnormally. Requires modulator valve actuation test."@en ;
+    :diagnosticDescription "Stuck dump/isolation valve in ABS hydraulic modulator may vent pressure abnormally. Requires modulator valve actuation test." ;
+    :faultSeverity "High" ;
+    :hypothesisConfidence "0.62" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :ABS_Hydraulic_Modulator,
+        :Brake_Line ;
+    :supportedBy :Reading_Brake_Pressure,
+        :Reading_Front_Left_Wheel_Speed .
+
+:Hypothesis_Brake_Line_Leakage a owl:NamedIndividual,
+        :Fault_Hypothesis ;
+    rdfs:label "Hypothesis Brake Line Leakage"@en ;
+    rdfs:comment "External or internal brake line/fluid loss can prevent pressure build-up. Requires visual leak and reservoir inspection."@en ;
+    :diagnosticDescription "External or internal brake line/fluid loss can prevent pressure build-up. Requires visual leak and reservoir inspection." ;
+    :faultSeverity "High" ;
+    :hypothesisConfidence "0.70" ;
+    :inspectionStatus "Inspection_Required_Not_Confirmed" ;
+    :requiresInspection :Brake_Caliper,
+        :Brake_Fluid,
+        :Brake_Line,
+        :Rear_Brake_Caliper ;
+    :supportedBy :Reading_Brake_Pressure .
+
+:Reading_Front_Right_Wheel_Speed a owl:NamedIndividual,
+        :Sensor_Reading ;
+    rdfs:label "Reading Front Right Wheel Speed"@en ;
+    rdfs:comment "Illustrative simulation sensor reading for AutoTrace AI prototype scenario."@en ;
+    :readingTimestamp "2026-12-09T01:00:00Z" ;
+    :wheelSpeed "40" .
+
+:Reading_Rear_Left_Wheel_Speed a owl:NamedIndividual,
+        :Sensor_Reading ;
+    rdfs:label "Reading Rear Left Wheel Speed"@en ;
+    rdfs:comment "Illustrative simulation sensor reading for AutoTrace AI prototype scenario."@en ;
+    :readingTimestamp "2026-12-09T01:00:00Z" ;
+    :wheelSpeed "40" .
+
+:Reading_Rear_Right_Wheel_Speed a owl:NamedIndividual,
+        :Sensor_Reading ;
+    rdfs:label "Reading Rear Right Wheel Speed"@en ;
+    rdfs:comment "Illustrative simulation sensor reading for AutoTrace AI prototype scenario."@en ;
+    :readingTimestamp "2026-12-09T01:00:00Z" ;
+    :wheelSpeed "40" .
+
+:Rear_Left_Wheel_Speed_Sensor a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Rear Left Wheel Speed Sensor"@en ;
+    rdfs:comment "Rear-left wheel speed sensor"@en ;
+    :generatesReading :Reading_Rear_Left_Wheel_Speed ;
+    :hasFailureMode :Wheel_Speed_Sensor_Failure ;
+    :monitors :Rear_Brake_Caliper ;
+    :sendsDataTo :ABS_ECU .
+
+:Rear_Right_Wheel_Speed_Sensor a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Rear Right Wheel Speed Sensor"@en ;
+    rdfs:comment "Rear-right wheel speed sensor"@en ;
+    :generatesReading :Reading_Rear_Right_Wheel_Speed ;
+    :hasFailureMode :Wheel_Speed_Sensor_Failure ;
+    :monitors :Rear_Brake_Caliper ;
+    :sendsDataTo :ABS_ECU .
+
+:Vehicle a owl:Class ;
+    rdfs:label "Vehicle"@en .
+
+:Vehicle_System a owl:Class ;
+    rdfs:label "Vehicle_System"@en .
+
+:ABS_Hydraulic_Modulator a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "ABS_Hydraulic_Modulator"@en ;
+    :hasFailureMode :ABS_Modulator_Failure .
+
+:Brake_Fluid a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake_Fluid"@en ;
+    :hasFailureMode :Low_Brake_Fluid .
+
+:Brake_Pedal_Sensor a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Brake_Pedal_Sensor"@en ;
+    :generatesReading :Reading_Brake_Pedal_Position ;
+    :hasFailureMode :Brake_Pedal_Sensor_Failure ;
+    :monitors :Brake_Pedal ;
+    :sendsDataTo :ABS_ECU .
+
+:Brake_Pressure_Sensor a owl:NamedIndividual,
+        :Brake_Sensor ;
+    rdfs:label "Brake Pressure Sensor"@en ;
+    rdfs:comment "Hydraulic brake line pressure sensor"@en ;
+    :generatesReading :Reading_Brake_Pressure ;
+    :hasFailureMode :Brake_Pressure_Loss ;
+    :monitors :Brake_Line ;
+    :sendsDataTo :ABS_ECU .
+
+:Braking_System a owl:Class ;
+    rdfs:label "Braking_System"@en ;
+    rdfs:subClassOf :Vehicle_System .
+
+:Master_Cylinder a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Master_Cylinder"@en ;
+    :hasFailureMode :Master_Cylinder_Failure .
+
+:Software_Module a owl:Class ;
+    rdfs:label "Software_Module"@en .
+
+:Brake_Pedal a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake_Pedal"@en ;
+    :hasSensor :Brake_Light_Switch,
+        :Brake_Pedal_Sensor .
+
+:Reading_Front_Left_Wheel_Speed a owl:NamedIndividual,
+        :Sensor_Reading ;
+    rdfs:label "Reading Front Left Wheel Speed"@en ;
+    rdfs:comment "Illustrative simulation sensor reading for AutoTrace AI prototype scenario."@en ;
+    :readingTimestamp "2026-12-09T01:00:00Z" ;
+    :wheelSpeed "40" .
+
+:Wheel_Speed_Sensor_Failure a owl:NamedIndividual,
+        :Failure_Mode ;
+    rdfs:label "Wheel Speed Sensor Failure"@en ;
+    rdfs:comment "Potential braking failure mode: Wheel Speed Sensor Failure"@en .
+
+:Brake_Caliper a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake_Caliper"@en ;
+    :hasFailureMode :Brake_Caliper_Seizure ;
+    :hasSensor :Front_Left_Wheel_Speed_Sensor,
+        :Front_Right_Wheel_Speed_Sensor .
+
+:Brake_Line a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Brake_Line"@en ;
+    :hasFailureMode :Brake_Fluid_Leakage,
+        :Brake_Line_Blockage ;
+    :hasSensor :Brake_Pressure_Sensor .
+
+:Failure_Event a owl:Class ;
+    rdfs:label "Failure_Event"@en .
+
+:Reading_Brake_Pedal_Position a owl:NamedIndividual,
+        :Sensor_Reading ;
+    rdfs:label "Reading Brake Pedal Position"@en ;
+    rdfs:comment "Illustrative simulation sensor reading for AutoTrace AI prototype scenario."@en ;
+    :pedalPosition "80" ;
+    :readingTimestamp "2026-12-09T01:00:00Z" .
+
+:Rear_Brake_Caliper a owl:NamedIndividual,
+        :Brake_Component ;
+    rdfs:label "Rear Brake Caliper"@en ;
+    rdfs:comment "Rear brake caliper assembly"@en ;
+    :hasFailureMode :Brake_Caliper_Seizure ;
+    :hasSensor :Rear_Left_Wheel_Speed_Sensor,
+        :Rear_Right_Wheel_Speed_Sensor .
+
+:Electronic_Control_Unit a owl:Class ;
+    rdfs:label "Electronic_Control_Unit"@en .
+
+:Reading_Brake_Pressure a owl:NamedIndividual,
+        :Sensor_Reading ;
+    rdfs:label "Reading Brake Pressure"@en ;
+    rdfs:comment "Illustrative simulation sensor reading for AutoTrace AI prototype scenario."@en ;
+    :brakePressure "5" ;
+    :readingTimestamp "2026-12-09T01:00:00Z" .
+
+:ABS_ECU a owl:NamedIndividual,
+        :Electronic_Control_Unit ;
+    rdfs:label "ABS_ECU"@en ;
+    :producesCode :SIM_ABS_MODULATOR,
+        :SIM_BRAKE_FLUID_LOW,
+        :SIM_BRAKE_PEDAL_SENSOR,
+        :SIM_ECU_COMMUNICATION,
+        :SIM_LOW_BRAKE_PRESSURE,
+        :SIM_WHEEL_SPEED_SENSOR ;
+    :usesSoftware :ABS_Software,
+        :Brake_Control_Software .
+
+:Diagnostic_Code a owl:Class ;
+    rdfs:label "Diagnostic_Code"@en .
+
+:Sensor_Reading a owl:Class ;
+    rdfs:label "Sensor_Reading"@en .
+
+:Failure_Mode a owl:Class ;
+    rdfs:label "Failure_Mode"@en .
+
+:Brake_Sensor a owl:Class ;
+    rdfs:label "Brake_Sensor"@en ;
+    rdfs:subClassOf :Brake_Component .
+
+:Fault_Hypothesis a owl:Class ;
+    rdfs:label "Fault_Hypothesis"@en .
+
+:Brake_Component a owl:Class ;
+    rdfs:label "Brake_Component"@en .
+

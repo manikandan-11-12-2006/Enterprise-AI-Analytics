@@ -1,0 +1,74 @@
+cubes:
+  - name: Quality
+    sql: >
+      SELECT
+        COALESCE(d.defectID, qi.inspectionID) AS rowID,
+        qi.inspectionID,
+        qi.batchNumber,
+        qi.plantID,
+        qi.inspectionDate,
+        qi.defectRate,
+        d.defectID,
+        d.defectType,
+        d.defectStatus,
+        d.severity,
+        COALESCE(d.defectQuantity, 0) AS defectQuantity
+      FROM fact_quality_inspection qi
+      LEFT JOIN fact_defect d ON qi.inspectionID = d.inspectionID
+
+    joins:
+      - name: Production
+        sql: "{CUBE}.batchNumber = {Production}.batchNumber"
+        relationship: many_to_one
+
+    measures:
+      - name: totalDefectQuantity
+        sql: defectQuantity
+        type: sum
+
+      - name: avgDefectRate
+        sql: defectRate
+        type: avg
+
+      - name: inspectionCount
+        sql: inspectionID
+        type: count_distinct
+
+    dimensions:
+      - name: rowID
+        sql: rowID
+        type: string
+        primary_key: true
+        public: false
+
+      - name: inspectionID
+        sql: inspectionID
+        type: string
+
+      - name: batchNumber
+        sql: batchNumber
+        type: string
+
+      - name: plantID
+        sql: plantID
+        type: string
+
+      - name: defectType
+        sql: defectType
+        type: string
+
+      - name: defectStatus
+        sql: defectStatus
+        type: string
+
+      - name: severity
+        sql: severity
+        type: string
+
+      - name: inspectionDate
+        sql: inspectionDate
+        type: time
+
+    segments:
+      - name: criticalDefects
+        sql: "{CUBE}.severity = 'Critical'"

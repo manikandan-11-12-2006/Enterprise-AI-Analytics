@@ -1,0 +1,15 @@
+flowchart TD
+    R["POST /api/ontologies/sync"] --> S{"Secret set?"}
+    S -->|"No"| E503["503 SYNC_NOT_CONFIGURED"]
+    S -->|"Yes"| H{"Headers valid?"}
+    H -->|"No"| E401["401 SYNC_MISSING_HEADERS / INVALID"]
+    H -->|"Yes"| T{"|now - ts| <= 300s?"}
+    T -->|"No"| E401T["401 SYNC_TIMESTAMP_EXPIRED"]
+    T -->|"Yes"| M{"hmac.compare_digest valid?"}
+    M -->|"No"| E401S["401 SYNC_INVALID_SIGNATURE"]
+    M -->|"Yes"| N{"Unique nonce?"}
+    N -->|"No"| E401R["401 SYNC_REPLAY_DETECTED"]
+    N -->|"Yes"| I{"Idempotency key?"}
+    I -->|"Same SHA-256"| OKC["Return Cached 200"]
+    I -->|"Diff SHA-256"| E409["409 IDEMPOTENCY_CONFLICT"]
+    I -->|"New"| Save["Parse & Store Version"]

@@ -1,0 +1,16 @@
+flowchart LR
+    Scen["Scenario_Brake_Response_Failure_001 (40 km/h, 80% pedal, 5 bar vs 45 bar)"]
+    BP["Brake_Pedal & Brake_Pedal_Sensor"]
+    BPS["Brake_Pressure_Sensor"]
+    Hyd["Master_Cylinder -> Brake_Line & Brake_Fluid -> ABS_Hydraulic_Modulator"]
+    ECU["ABS_ECU (producesCode)"]
+    Code["Diagnostic_Code (e.g. SIM_LOW_BRAKE_PRESSURE)"]
+    Hyp["8 Fault_Hypothesis Individuals"]
+    Insp["requiresInspection Components (Unconfirmed until physical inspection)"]
+
+    Scen -.->|"Derived observation (no direct RDF link)"| BP
+    BP --> Hyd --> ECU --> Code
+    BPS --> ECU
+    Code -->|"explicit indicatesFault"| Hyp
+    Hyp -->|"supportedBy"| BPS
+    Hyp -->|"requiresInspection"| Insp

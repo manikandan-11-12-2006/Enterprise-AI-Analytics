@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant UI as OntologyLibrary.jsx
+    participant API as FastAPI /api/ontologies
+    participant Act as OntologyActivationService
+    participant Lock as _SHARED_CONNECTOR_LOCK
+
+    UI->>API: GET /{id}/activation-check
+    API-->>UI: {eligible, cube_compatible, notes}
+    UI->>API: POST /{id}/activate
+    API->>Act: Load & validate normalized.ttl BEFORE lock
+    Act->>Lock: Acquire RLock
+    Lock->>Lock: Swap _SHARED_CONNECTOR & clear caches
+    Act-->>UI: 200 OK (Active)

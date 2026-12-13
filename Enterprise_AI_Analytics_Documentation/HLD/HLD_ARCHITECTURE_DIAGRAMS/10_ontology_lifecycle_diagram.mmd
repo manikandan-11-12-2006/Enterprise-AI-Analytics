@@ -1,0 +1,9 @@
+flowchart LR
+    Ing["Ingest (Manual Upload or Studio Sync)"] --> Parse["RDFLib Parse & Normalize"]
+    Parse --> Hash["SHA-256 Checksum"]
+    Hash -->|"Duplicate"| NoOp["duplicate_no_change"]
+    Hash -->|"New"| Store["Immutable vN (original, normalized.ttl, metadata.json)"]
+    Store --> Lib["Ontology Library (Inactive by Default)"]
+    Lib --> Check["Activation Pre-Check (Triples + Cube Compat)"]
+    Check --> Act["Atomic Activation (_SHARED_CONNECTOR_LOCK)"]
+    Act --> Roll["Rollback to Default (1,071 triples)"]

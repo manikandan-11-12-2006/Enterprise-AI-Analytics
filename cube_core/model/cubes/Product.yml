@@ -1,0 +1,33 @@
+cubes:
+  - name: Product
+    sql: >
+      SELECT
+        productID,
+        productName,
+        productCategory,
+        productVersion,
+        storedPlantID
+      FROM dim_product
+
+    measures:
+      - name: productCount
+        type: count
+
+    dimensions:
+      - name: productID
+        sql: productID
+        type: string
+        primary_key: true
+        public: true
+
+      - name: productName
+        sql: productName
+        type: string
+
+      - name: productCategory
+        sql: productCategory
+        type: string
+
+      - name: productVersion
+        sql: productVersion
+        type: string

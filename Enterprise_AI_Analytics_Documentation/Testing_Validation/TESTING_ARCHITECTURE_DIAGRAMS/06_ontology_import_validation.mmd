@@ -1,0 +1,6 @@
+flowchart LR
+    Imp["Import & Parser Tests"] --> OK["Valid .ttl, .owl/.xml, .jsonld -> Parsed & Normalized"]
+    Imp --> Bad1["Plain .json -> Rejected (not JSON-LD)"]
+    Imp --> Bad2["Syntax error .ttl -> Rejected (422)"]
+    Imp --> Bad3["Empty file / .txt -> Rejected (400)"]
+    Imp --> Dedup["Identical SHA-256 -> duplicate_no_change"]

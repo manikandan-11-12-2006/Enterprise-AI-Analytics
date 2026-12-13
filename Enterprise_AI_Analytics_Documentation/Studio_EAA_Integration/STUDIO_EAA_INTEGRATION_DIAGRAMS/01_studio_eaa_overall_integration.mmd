@@ -1,0 +1,16 @@
+flowchart LR
+    subgraph Studio["Valeo Ontology Studio (D:\ontology\valeo-webprotege)"]
+        SUI["React 19 + TS 5.7 UI (OntologyWorkspace)"]
+        SExp["Express 4 Server (:4001) + eaaSync.ts"]
+        FB["Firebase RTDB / store.ts"]
+        SUI --> SExp <--> FB
+    end
+    subgraph EAA["Enterprise AI Analytics (D:\AI Analysis Valeo\Enterprise_AI_Analytics)"]
+        API["FastAPI (:8000) /api/ontologies/sync"]
+        Ver["StudioSyncVerifier + OntologyImportService"]
+        Lib["OntologyRegistry (SQLite) + Versioned Storage"]
+        Act["OntologyActivationService -> _SHARED_CONNECTOR"]
+        ADK["Google ADK 2.11.0 (ontology_lookup) + React 18 UI"]
+        API --> Ver --> Lib --> Act --> ADK
+    end
+    SExp -->|"HMAC-SHA256 POST /api/ontologies/sync"| API

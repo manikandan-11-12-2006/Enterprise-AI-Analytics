@@ -1,0 +1,22 @@
+flowchart TB
+    subgraph Untrusted["Untrusted Browser Zone"]
+        B1["EAA React 18 UI"]
+        B2["Studio React 19 UI"]
+    end
+    subgraph StudioServer["Trusted Studio Server Zone (:4001)"]
+        SE["Express 4 + EAA_SYNC_SECRET"]
+    end
+    subgraph EAABackend["Trusted EAA Backend Zone (:8000)"]
+        MW["ApiSecurityMiddleware + RateLimiter + AuditLogger"]
+        Ver["StudioSyncVerifier + AuthorizationService (RBAC/ABAC)"]
+        JWT["CubeClient HS256 JWT Minter (CUBE_API_SECRET)"]
+    end
+    subgraph DataZone["Protected Data & Analytical Zone"]
+        CC["Cube Core (:4000) + cube.js queryRewrite"]
+        DB["DuckDB + SQLite WAL"]
+    end
+
+    B1 -->|"CORS + CSRF + Body Limit"| MW
+    B2 -->|"Studio API"| SE
+    SE -->|"HMAC-SHA256 + Nonce + TS"| Ver
+    MW --> Ver --> JWT -->|"HS256 JWT"| CC --> DB

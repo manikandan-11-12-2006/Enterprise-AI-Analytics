@@ -1,0 +1,6 @@
+flowchart LR
+    Tools["test_agent_tools.py (12) + test_braking_grounding_inspector.py (10)"]
+    Tools --> T1["ontology_lookup (RDFLib/SPARQL)"]
+    Tools --> T2["cube_metadata_lookup & query_cube (RBAC/ABAC)"]
+    Tools --> T3["result_formatter (Summaries/Charts)"]
+    Tools --> T4["16,000-char prompt, 429/504 handling, no-tool greeting"]

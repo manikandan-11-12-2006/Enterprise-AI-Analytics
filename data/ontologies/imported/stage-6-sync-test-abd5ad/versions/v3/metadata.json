@@ -1,0 +1,17 @@
+{
+  "checksum_sha256": "c0b78cdd3833f3e62ab9b91a15fba94eeeec5e2648a66c61239ee6c96d65dfac",
+  "class_count": 2,
+  "created_at": "2026-12-12T16:30:22.148961+00:00",
+  "cube_compatible": false,
+  "datatype_property_count": 0,
+  "detected_format": "turtle",
+  "individual_count": 0,
+  "object_property_count": 0,
+  "ontology_id": "stage-6-sync-test-abd5ad",
+  "ontology_iri": "http://valeo.com/ontology/stage-6-sync-test",
+  "ontology_name": "Stage 6 Sync Test",
+  "source_project_id": "stage-6-sync-test-abd5ad",
+  "source_type": "studio_sync",
+  "triple_count": 7,
+  "version": 3
+}

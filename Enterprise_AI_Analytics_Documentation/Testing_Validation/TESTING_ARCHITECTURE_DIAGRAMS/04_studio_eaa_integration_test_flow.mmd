@@ -1,0 +1,5 @@
+flowchart LR
+    Test["eaaSync.test.ts (4/4 Passed)"] --> C1["1. HMAC & SHA-256 canonical match"]
+    Test --> C2["2. Logical idempotency key stability"]
+    Test --> C3["3. Successful sync, fresh nonce on retry, no secret in status"]
+    Test --> C4["4. Missing secret, invalid ID, 404, 502, 504 timeout"]

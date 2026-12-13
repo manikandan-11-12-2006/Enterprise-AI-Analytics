@@ -1,0 +1,7 @@
+flowchart TB
+    L1["Layer 1: Presentation (React 18, TransparencyHeader, OntologyLibrary, VisualizationPanel, Inspector)"]
+    L2["Layer 2: API & Security (FastAPI, ApiSecurityMiddleware, SlidingWindowRateLimiter, AuthorizationService, AuditLogger)"]
+    L3["Layer 3: AI Orchestration (Google ADK Runner, root_agent, Gemini 2.5 Flash, 4 Tools)"]
+    L4["Layer 4: Knowledge & Analytics (RDFLib/SPARQL, OntologyActivationService, CubeClient, CubeSchemaValidator)"]
+    L5["Layer 5: Data & Persistence (DuckDB 15.7 MB, SQLite WAL, Versioned Ontology Files, Firebase RTDB)"]
+    L1 --> L2 --> L3 --> L4 --> L5

@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant UI as React 18 UI
+    participant API as FastAPI /api/chat
+    participant Sess as SqliteSessionService
+    participant ADK as Google ADK Runner (Gemini 2.5 Flash)
+    participant Ont as ontology_lookup
+    participant Cube as cube_metadata_lookup / query_cube
+    participant Fmt as result_formatter
+
+    UI->>API: POST /api/chat {message, session_id}
+    API->>API: Validate ChatRequest (<=16,000 chars) & Rate Limit
+    API->>Sess: Load/Create ADK Session & Analytical Context
+    API->>ADK: runner.run_async(user_id, session_id, message)
+    ADK->>Ont: ontology_lookup(business_term, include_traceability=True)
+    Ont-->>ADK: Matches, Tiered Classifications, Evidence, available_cubes
+    alt Active ontology is cube_compatible AND query is quantitative
+        ADK->>Cube: cube_metadata_lookup()
+        Cube-->>ADK: Verified Cube measures, dimensions, segments
+        ADK->>Cube: query_cube(measures, dimensions, filters)
+        Cube-->>ADK: Authorized rows from Cube Core / DuckDB
+        ADK->>Fmt: result_formatter(rows)
+        Fmt-->>ADK: Summaries, comparisons, chart series
+    else Ontology-only query or cube_compatible=false
+        Note over ADK: Skips query_cube; answers strictly from ontology_lookup
+    end
+    ADK-->>API: Final response + tool_calls
+    API->>API: _build_evidence() from actual tool outputs
+    API-->>UI: ChatResponse (answer, evidence, formatted_result)

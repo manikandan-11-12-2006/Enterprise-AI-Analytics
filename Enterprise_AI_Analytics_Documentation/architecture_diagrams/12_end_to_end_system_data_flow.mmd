@@ -1,0 +1,10 @@
+flowchart TB
+    Studio["Valeo Ontology Studio (React 19 + Express 4 + Firebase)"] -->|"1. Signed Turtle Sync"| Sync["EAA /api/ontologies/sync"]
+    Sync -->|"2. Version & Store"| Lib["Ontology Library (SQLite + Versioned Files)"]
+    Lib -->|"3. Atomic Activation"| Graph["Active RDFLib Graph"]
+    User["User Query (React 18)"] -->|"4. POST /api/chat"| FastAPI["FastAPI + Security + SQLite Session"]
+    FastAPI -->|"5. Orchestrate"| ADK["Google ADK + Gemini 2.5 Flash"]
+    ADK -->|"6a. SPARQL"| Graph
+    ADK -->|"6b. Authorized Cube Query"| Cube["Cube Core 1.8.39 + DuckDB"]
+    Graph & Cube -->|"7. Grounded Evidence + Results"| FastAPI
+    FastAPI -->|"8. Answer + Inspector + Charts"| User

@@ -1,0 +1,32 @@
+# Python / Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.tmp/
+
+# Node / Frontend Build / Cube Store
+node_modules/
+dist/
+frontend/dist/
+.cubestore/
+*.log
+
+# Runtime & Generated Databases
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+.adk/
+
+# Environment & Secrets
+.env
+.env.local
+*.env
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

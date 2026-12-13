@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph L1["Layer 1 — Presentation Layer"]
+        UI["EAA React 18 + Vite 5 (Port 5173): Chat, Dashboard, Ontology Library, Grounding Inspector"]
+    end
+    subgraph L2["Layer 2 — API and Application Layer"]
+        API["FastAPI (Port 8000): Security Middleware, Rate Limiter, RBAC/ABAC, Session, Ontology & Chat APIs"]
+    end
+    subgraph L3["Layer 3 — AI Orchestration Layer"]
+        ADK["Google ADK 2.11.0 + Gemini 2.5 Flash: ontology_lookup, cube_metadata_lookup, query_cube, result_formatter"]
+    end
+    subgraph L4["Layer 4 — Knowledge and Analytics Layer"]
+        RDF["RDFLib 7.6.0 / SPARQL 1.1 + Active OntologyConnector"]
+        CUBE["Cube Core 1.8.39 (Port 4000) + 8 Cube Semantic Models"]
+    end
+    subgraph L5["Layer 5 — Data and Persistence Layer"]
+        DUCK["DuckDB (automotive_synthetic.duckdb)"]
+        SQL["SQLite WAL (analytics_sessions.db) + Versioned Files"]
+    end
+    subgraph STUDIO["External Authoring Application — Valeo Ontology Studio"]
+        SUI["React 19 + TypeScript + Vite 6"]
+        SAPI["Express 4 (Port 4001) + HMAC Signer"]
+        SFB["Firebase Realtime Database"]
+        SUI --> SAPI <--> SFB
+    end
+
+    L1 -->|"/api/* REST"| L2 --> L3
+    L3 --> RDF & CUBE
+    RDF --> SQL
+    CUBE --> DUCK
+    L2 --> SQL
+    SAPI -->|"HMAC-SHA256 POST /api/ontologies/sync"| API

@@ -1,0 +1,14 @@
+flowchart TB
+    subgraph Automated["Automated Verification"]
+        Py["EAA Python unittest (19 modules, 100 tests)"]
+        St["Studio tsx --test (eaaSync.test.ts, 4 tests)"]
+        Bld["Production Builds (EAA Vite 5 + Studio TSC/Vite 6)"]
+    end
+    subgraph Live["Live Verification"]
+        Srv["Live Stack: Cube Core (:4000), Studio (:4001), FastAPI (:8000), Vite (:5173)"]
+        Brw["Live Browser: Braking Diagnostic Inspector & Sync Flow"]
+    end
+    subgraph Pending["Pending Production Validation"]
+        Prod["OIDC Enforcement, TLS, Distributed Rate Limit, Managed DB, Load Test"]
+    end
+    Automated --> Live --> Pending

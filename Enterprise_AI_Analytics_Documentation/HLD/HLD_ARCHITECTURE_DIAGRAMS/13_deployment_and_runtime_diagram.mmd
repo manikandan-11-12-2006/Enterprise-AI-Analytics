@@ -1,0 +1,8 @@
+flowchart LR
+    Vite["EAA Vite Dev Server (:5173)"] -->|"/api proxy"| FastAPI["EAA FastAPI / Uvicorn (:8000)"]
+    FastAPI -->|"ADK + HTTPS"| Gemini["Google Gemini 2.5 Flash API"]
+    FastAPI -->|"REST + JWT"| Cube["Cube Core (:4000)"]
+    Cube --> Duck["DuckDB File"]
+    FastAPI --> SQLite["SQLite WAL File"]
+    StudioExp["Studio Express (:4001)"] -->|"HMAC POST"| FastAPI
+    StudioExp <--> FB["Firebase RTDB"]

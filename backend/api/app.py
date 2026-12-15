@@ -1482,7 +1482,7 @@ def create_app(
                 if (llm_prov == "groq") or (llm_prov in {"", "auto"} and bool(groq_key_val)):
                     groq_res = await run_groq_analytics_turn(
                         prompt_text=prompt_text,
-                        history_turns=session_record.get("turns") if isinstance(session_record, dict) else None,
+                        history_turns=None,
                     )
                     tool_calls.extend(groq_res.get("tool_calls") or [])
                     ontology_contexts.extend(groq_res.get("ontology_contexts") or [])
@@ -1548,6 +1548,7 @@ def create_app(
                 ) from exc
             except Exception as exc:
                 exc_name = type(exc).__name__
+                logger.exception("Agent execution failed (%s): %s", exc_name, exc)
                 if "ResourceExhausted" in exc_name or "429" in str(exc):
                     raise HTTPException(
                         status_code=429,

@@ -71,6 +71,7 @@ from backend.security import (
     sanitize_correlation_id,
 )
 from enterprise_analytics_agent.agent import root_agent
+from enterprise_analytics_agent.groq_runner import run_groq_analytics_turn
 from enterprise_analytics_agent.ollama_fallback import (
     get_last_llm_provider,
     reset_last_llm_provider,
@@ -1476,6 +1477,24 @@ def create_app(
 
             async def _execute_agent_turn() -> None:
                 nonlocal cube_metadata, query_result, formatted_result
+                groq_key_val = os.getenv("GROQ_API_KEY", "").strip()
+                llm_prov = os.getenv("LLM_PROVIDER", "auto").strip().lower()
+                if (llm_prov == "groq") or (llm_prov in {"", "auto"} and bool(groq_key_val)):
+                    groq_res = await run_groq_analytics_turn(
+                        prompt_text=prompt_text,
+                        history_turns=session_record.get("turns") if isinstance(session_record, dict) else None,
+                    )
+                    tool_calls.extend(groq_res.get("tool_calls") or [])
+                    ontology_contexts.extend(groq_res.get("ontology_contexts") or [])
+                    if groq_res.get("cube_metadata") is not None:
+                        cube_metadata = groq_res["cube_metadata"]
+                    if groq_res.get("query_result") is not None:
+                        query_result = groq_res["query_result"]
+                    if groq_res.get("formatted_result") is not None:
+                        formatted_result = groq_res["formatted_result"]
+                    answer_parts.extend(groq_res.get("answer_parts") or [])
+                    return
+
                 async for event in api.state.runner.run_async(
                     user_id=user_id,
                     session_id=session_id,

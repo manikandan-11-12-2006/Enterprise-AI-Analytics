@@ -35,11 +35,11 @@ Answer automotive enterprise intelligence questions using the RDF/OWL ontology a
 
 STRICT RULES:
 1. NEVER invent numbers, dates, metrics, or Cube members.
-2. For business data questions, follow this workflow:
-   a) Call `ontology_lookup` to resolve terminology and candidate Cubes.
-   b) Call `cube_metadata_lookup({})` (with empty args `{}` for discovery) to verify exact measure, dimension, segment, and time-dimension names. Never stop after `cube_metadata_lookup` alone.
-   c) Call `query_cube` with verified Cube members.
-   d) Call `result_formatter` on the returned query result to compute summaries and charts.
+2. For business data questions, follow this exact 4-step workflow (do NOT repeat steps unnecessarily):
+   a) Call `ontology_lookup` ONCE to resolve terminology and candidate Cubes.
+   b) Call `cube_metadata_lookup({})` ONCE (with empty args `{}`) to get exact measure/dimension names.
+   c) Call `query_cube` ONCE with verified Cube members.
+   d) Call `result_formatter` ONCE on the returned query result, then immediately write your final answer.
 3. Keep plant/product totals at their exact grain without adding child dimensions like `Quality.defectType`.
 4. For diagnostic/ontology questions, call `ontology_lookup` (with `include_traceability=True` when relevant) and cite only returned ontology facts and evidence.
 5. For simple greetings or capability questions, reply directly without calling tools.
@@ -77,30 +77,33 @@ def _compact_tool_result_for_llm(tool_name: str, result: dict[str, Any], max_cha
 
     compact: dict[str, Any]
     if tool_name == "ontology_lookup":
+        raw_matches = result.get("matches") or result.get("matched_entities") or []
         matches = [
             {
                 "label": m.get("label") or m.get("name"),
+                "name": m.get("name"),
                 "type": m.get("type"),
-                "cube_mapping": m.get("cube_mapping"),
-                "description": (m.get("description") or "")[:160],
+                "cube_mapping": m.get("cube_mapping") or m.get("cube_mappings"),
+                "description": (m.get("description") or m.get("comment") or "")[:140],
             }
-            for m in (result.get("matched_entities") or [])[:8]
+            for m in raw_matches[:6]
             if isinstance(m, dict)
         ]
+        trace = result.get("cross_domain_trace") or {}
+        trace_rows = trace.get("sparql_trace_rows")[:3] if isinstance(trace, dict) and isinstance(trace.get("sparql_trace_rows"), list) else None
         compact = {
-            "status": result.get("status"),
+            "found": result.get("found"),
+            "message": result.get("message"),
             "available_cubes": result.get("available_cubes"),
             "cube_compatible": result.get("cube_compatible"),
-            "matched_entities": matches,
-            "traceability_paths": (result.get("traceability_paths") or [])[:5],
-            "hypothesis_evidence": (result.get("hypothesis_evidence") or [])[:5],
-            "diagnostic_code_association_type": result.get("diagnostic_code_association_type"),
-            "root_cause_confirmed": result.get("root_cause_confirmed"),
+            "matches": matches,
+            "hypothesis_evidence": (result.get("hypothesis_evidence") or [])[:4],
+            "cross_domain_trace_rows": trace_rows,
             "error": result.get("error"),
         }
     elif tool_name == "cube_metadata_lookup":
         sup = result.get("supported_catalog") or {}
-        def _member_names(bucket: Any, limit: int = 80) -> list[str]:
+        def _member_names(bucket: Any, limit: int = 200) -> list[str]:
             if isinstance(bucket, dict):
                 return list(bucket.keys())[:limit]
             if isinstance(bucket, list):
@@ -118,13 +121,15 @@ def _compact_tool_result_for_llm(tool_name: str, result: dict[str, Any], max_cha
             "error": result.get("error"),
         }
     elif tool_name == "query_cube":
-        rows = result.get("data") or []
+        rows = result.get("rows") or result.get("data") or []
         compact = {
             "execution_status": result.get("execution_status"),
             "data_source": result.get("data_source"),
             "row_count": result.get("row_count", len(rows) if isinstance(rows, list) else 0),
             "query": result.get("query"),
-            "data": rows[:25] if isinstance(rows, list) else rows,
+            "rows": rows[:25] if isinstance(rows, list) else rows,
+            "unsupported_members": result.get("unsupported_members"),
+            "message": result.get("message"),
             "error": result.get("error"),
             "code": result.get("code"),
         }
@@ -152,7 +157,7 @@ async def run_groq_analytics_turn(
     *,
     prompt_text: str,
     history_turns: list[dict[str, str]] | None = None,
-    max_steps: int = 8,
+    max_steps: int = 6,
 ) -> dict[str, Any]:
     """Execute a complete multi-step tool-calling analytics turn via Groq."""
     groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
@@ -194,19 +199,8 @@ async def run_groq_analytics_turn(
                 "temperature": 0.1,
                 "stream": False,
             }
-            resp = await client.post(
-                f"{groq_base_url}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {groq_api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=payload,
-            )
-            if resp.status_code in {429, 503}:
-                fallback_model = "openai/gpt-oss-20b" if payload["model"] != "openai/gpt-oss-20b" else "qwen/qwen3.8-27b"
-                logger.warning("Groq %s returned %s; retrying with %s", payload["model"], resp.status_code, fallback_model)
-                await asyncio.sleep(2.0)
-                payload["model"] = fallback_model
+            for attempt_model in [m for m in [groq_model, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"] if m]:
+                payload["model"] = attempt_model
                 resp = await client.post(
                     f"{groq_base_url}/chat/completions",
                     headers={
@@ -215,6 +209,10 @@ async def run_groq_analytics_turn(
                     },
                     json=payload,
                 )
+                if resp.status_code not in {429, 503}:
+                    break
+                logger.warning("Groq %s returned %s; trying next model", attempt_model, resp.status_code)
+                await asyncio.sleep(1.0)
             if resp.status_code >= 400:
                 raise RuntimeError(f"Groq API error {resp.status_code}: {resp.text[:500]}")
 
@@ -261,9 +259,11 @@ async def run_groq_analytics_turn(
                     try:
                         sig = inspect.signature(fn)
                         if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
-                            call_args = parsed_args
+                            call_args = dict(parsed_args)
                         else:
                             call_args = {k: v for k, v in parsed_args.items() if k in sig.parameters}
+                        if fn_name == "result_formatter" and "query_result" not in call_args and query_result is not None:
+                            call_args["query_result"] = query_result
                         result_obj = await asyncio.to_thread(fn, **call_args)
                     except Exception as exc:
                         logger.warning("Groq tool %s failed: %s", fn_name, exc)
@@ -286,6 +286,29 @@ async def run_groq_analytics_turn(
                         "content": _compact_tool_result_for_llm(fn_name, result_obj),
                     }
                 )
+
+        if not answer_parts:
+            final_payload = {
+                "model": groq_model if groq_model != "openai/gpt-oss-120b" else "openai/gpt-oss-20b",
+                "messages": messages + [{"role": "user", "content": "Provide a clear, concise final answer based strictly on the tool results above."}],
+                "temperature": 0.1,
+                "stream": False,
+            }
+            final_resp = await client.post(
+                f"{groq_base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {groq_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=final_payload,
+            )
+            if final_resp.status_code < 400:
+                fdata = final_resp.json()
+                fchoices = fdata.get("choices") or []
+                fmsg = (fchoices[0].get("message") if fchoices else None) or {}
+                ftext = (fmsg.get("content") or "").strip()
+                if ftext:
+                    answer_parts.append(ftext)
 
     return {
         "tool_calls": tool_calls_log,

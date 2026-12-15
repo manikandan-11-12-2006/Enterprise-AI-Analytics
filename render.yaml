@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: eaa-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: CUBEJS_API_SECRET
+        generateValue: true
+      - key: CUBE_EXECUTION_MODE
+        value: live
+      - key: CUBE_API_URL
+        value: http://127.0.0.1:4000
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash

@@ -1,0 +1,44 @@
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.tmp/
+.adk/
+
+# Frontend (hosted separately on Netlify)
+frontend/
+
+# Local dev / inspection tools & docs
+tests/
+cube_core_playground/
+database_inspection/
+Enterprise_AI_Analytics_Documentation/
+*.pdf
+*.md
+
+# Node modules & Cube build caches (reinstalled in Docker)
+node_modules/
+cube_core/node_modules/
+cube_core/.cubestore/
+cube_core/data/*.duckdb
+cube_core/data/*.duckdb.wal
+
+# Runtime session DBs & logs
+data/sessions/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Secrets & local IDE files
+.env
+.env.*
+*.env
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

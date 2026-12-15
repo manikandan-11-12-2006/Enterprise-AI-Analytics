@@ -181,6 +181,147 @@ def _adk_request_to_ollama_payload(
     return payload
 
 
+def _adk_request_to_openai_payload(
+    llm_request: LlmRequest,
+    model_name: str,
+) -> dict[str, Any]:
+    """Translate ADK LlmRequest to OpenAI-compatible /chat/completions JSON (used by Groq)."""
+    messages: list[dict[str, Any]] = []
+
+    sys_inst = getattr(getattr(llm_request, "config", None), "system_instruction", None)
+    if sys_inst:
+        if isinstance(sys_inst, str):
+            sys_text = sys_inst
+        elif hasattr(sys_inst, "parts"):
+            sys_text = "\n".join(
+                getattr(p, "text", "") for p in (sys_inst.parts or []) if getattr(p, "text", None)
+            )
+        else:
+            sys_text = str(sys_inst)
+        if sys_text.strip():
+            messages.append({"role": "system", "content": sys_text.strip()})
+
+    call_counter = 0
+    pending_ids_by_name: dict[str, list[str]] = {}
+
+    for content in llm_request.contents or []:
+        role = getattr(content, "role", "user") or "user"
+        parts = getattr(content, "parts", None) or []
+
+        text_chunks: list[str] = []
+        tool_calls: list[dict[str, Any]] = []
+        tool_responses: list[dict[str, Any]] = []
+
+        for part in parts:
+            text = getattr(part, "text", None)
+            if text:
+                text_chunks.append(text)
+            fn_call = getattr(part, "function_call", None)
+            if fn_call:
+                call_counter += 1
+                call_id = getattr(fn_call, "id", None) or f"call_{call_counter}"
+                pending_ids_by_name.setdefault(fn_call.name, []).append(call_id)
+                tool_calls.append(
+                    {
+                        "id": call_id,
+                        "type": "function",
+                        "function": {
+                            "name": fn_call.name,
+                            "arguments": json.dumps(dict(fn_call.args or {}), default=str),
+                        },
+                    }
+                )
+            fn_resp = getattr(part, "function_response", None)
+            if fn_resp:
+                resp_id = getattr(fn_resp, "id", None)
+                if not resp_id:
+                    queue = pending_ids_by_name.get(fn_resp.name) or []
+                    resp_id = queue.pop(0) if queue else f"call_{call_counter}"
+                tool_responses.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": resp_id,
+                        "content": json.dumps(dict(fn_resp.response or {}), default=str),
+                    }
+                )
+
+        if tool_responses:
+            messages.extend(tool_responses)
+        if text_chunks or tool_calls:
+            msg: dict[str, Any] = {
+                "role": "assistant" if role == "model" else role,
+                "content": "\n".join(text_chunks) if text_chunks else None,
+            }
+            if tool_calls:
+                msg["tool_calls"] = tool_calls
+            messages.append(msg)
+
+    openai_tools: list[dict[str, Any]] = []
+    for tool_name, tool_obj in (getattr(llm_request, "tools_dict", None) or {}).items():
+        decl = tool_obj._get_declaration() if hasattr(tool_obj, "_get_declaration") else None
+        description = getattr(decl, "description", None) or getattr(tool_obj, "description", "") or ""
+        params = _schema_to_dict(getattr(decl, "parameters", None))
+        openai_tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": tool_name,
+                    "description": description,
+                    "parameters": params,
+                },
+            }
+        )
+
+    payload: dict[str, Any] = {
+        "model": model_name,
+        "messages": messages,
+        "stream": False,
+    }
+    if openai_tools:
+        payload["tools"] = openai_tools
+        payload["tool_choice"] = "auto"
+    return payload
+
+
+def _openai_response_to_adk(data: dict[str, Any], model_name: str, provider: str = "groq") -> LlmResponse:
+    """Convert OpenAI-compatible /chat/completions JSON response to an ADK LlmResponse."""
+    choices = data.get("choices") or []
+    msg = (choices[0].get("message") if choices else None) or {}
+    parts: list[types.Part] = []
+
+    for tc in msg.get("tool_calls") or []:
+        fn = tc.get("function") or {}
+        name = fn.get("name")
+        args = fn.get("arguments") or {}
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except json.JSONDecodeError:
+                args = {}
+        if name:
+            part = types.Part.from_function_call(name=name, args=dict(args))
+            if tc.get("id") and hasattr(part, "function_call") and part.function_call is not None:
+                try:
+                    part.function_call.id = tc["id"]
+                except Exception:
+                    pass
+            parts.append(part)
+
+    text = msg.get("content")
+    if isinstance(text, str) and text.strip():
+        parts.append(types.Part.from_text(text=text))
+
+    if not parts:
+        parts.append(types.Part.from_text(text=""))
+
+    return LlmResponse(
+        model_version=f"{provider}/{model_name}",
+        content=types.Content(role="model", parts=parts),
+        turn_complete=True,
+        custom_metadata={"llm_provider": provider, "model": model_name},
+    )
+
+
 def _ollama_response_to_adk(data: dict[str, Any], ollama_model: str) -> LlmResponse:
     """Convert Ollama /api/chat JSON response to an ADK LlmResponse."""
     msg = data.get("message") or {}
@@ -229,6 +370,36 @@ class ResilientGeminiWithOllamaFallback(BaseLlm):
         llm_request: LlmRequest,
         stream: bool = False,
     ) -> AsyncGenerator[LlmResponse, None]:
+        groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
+        llm_provider = os.getenv("LLM_PROVIDER", "auto").strip().lower()
+        use_groq = (llm_provider == "groq") or (llm_provider in {"", "auto"} and bool(groq_api_key))
+
+        if use_groq:
+            if not groq_api_key:
+                raise RuntimeError("LLM_PROVIDER=groq is set, but GROQ_API_KEY is missing.")
+            groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip() or "llama-3.3-70b-versatile"
+            groq_base_url = (
+                os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1").strip().rstrip("/")
+                or "https://api.groq.com/openai/v1"
+            )
+            groq_timeout = float(os.getenv("GROQ_TIMEOUT_SECONDS", "60.0"))
+            payload = _adk_request_to_openai_payload(llm_request, model_name=groq_model)
+            async with httpx.AsyncClient(timeout=groq_timeout) as client:
+                r = await client.post(
+                    f"{groq_base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {groq_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+                if r.status_code >= 400:
+                    raise RuntimeError(f"Groq API error {r.status_code}: {r.text[:500]}")
+                data = r.json()
+            _LAST_LLM_PROVIDER.set(f"groq ({groq_model})")
+            yield _openai_response_to_adk(data, model_name=groq_model, provider="groq")
+            return
+
         fallback_enabled = os.getenv("OLLAMA_FALLBACK_ENABLED", "true").strip().lower() in {
             "1",
             "true",

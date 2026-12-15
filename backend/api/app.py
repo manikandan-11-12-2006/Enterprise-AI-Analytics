@@ -525,8 +525,11 @@ def create_app(
                 "agent_name": root_agent.name,
                 "model": str(root_agent.model),
                 "api_key_configured": bool(
-                    os.getenv("GOOGLE_API_KEY", "")
-                    and os.getenv("GOOGLE_API_KEY", "") != "your_gemini_api_key_here"
+                    (
+                        os.getenv("GOOGLE_API_KEY", "")
+                        and os.getenv("GOOGLE_API_KEY", "") != "your_gemini_api_key_here"
+                    )
+                    or os.getenv("GROQ_API_KEY", "").strip()
                 ),
                 "ontology": {"status": "error", "error": api.state.ontology_error},
                 "persistence": persistence_status,
@@ -539,6 +542,7 @@ def create_app(
 
         ont_health = api.state.ontology_health
         api_key = os.getenv("GOOGLE_API_KEY", "")
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
         cube_cfg = load_cube_config()
 
         cube_connectivity = "synthetic_fallback"
@@ -561,7 +565,9 @@ def create_app(
             "status": overall_status,
             "agent_name": root_agent.name,
             "model": str(root_agent.model),
-            "api_key_configured": bool(api_key and api_key != "your_gemini_api_key_here"),
+            "api_key_configured": bool(
+                (api_key and api_key != "your_gemini_api_key_here") or groq_key
+            ),
             "ontology": ont_health,
             "persistence": persistence_status,
             "auth": {

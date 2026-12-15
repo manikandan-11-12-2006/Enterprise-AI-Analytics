@@ -39,7 +39,7 @@ STRICT RULES:
    a) Call `ontology_lookup` ONCE to resolve terminology and candidate Cubes.
    b) Call `cube_metadata_lookup({})` ONCE (with empty args `{}`) to get exact measure/dimension names.
    c) Call `query_cube` ONCE with verified Cube members.
-   d) Call `result_formatter` ONCE on the returned query result, then immediately write your final answer.
+   d) Call `result_formatter` with EMPTY args `{}` (do NOT pass rows or data), then immediately write your final answer.
 3. Keep plant/product totals at their exact grain without adding child dimensions like `Quality.defectType`.
 4. For diagnostic/ontology questions, call `ontology_lookup` (with `include_traceability=True` when relevant) and cite only returned ontology facts and evidence.
 5. For simple greetings or capability questions, reply directly without calling tools.
@@ -209,7 +209,9 @@ async def run_groq_analytics_turn(
                     },
                     json=payload,
                 )
-                if resp.status_code not in {429, 503}:
+                if resp.status_code not in {429, 503} and not (
+                    resp.status_code == 400 and "tool_use_failed" in resp.text
+                ):
                     break
                 logger.warning("Groq %s returned %s; trying next model", attempt_model, resp.status_code)
                 await asyncio.sleep(1.0)

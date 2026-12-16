@@ -27,7 +27,13 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 COPY cube_core/package.json cube_core/package-lock.json /app/cube_core/
 RUN cd /app/cube_core && npm ci --omit=dev
 
-# 3. Copy backend, agent, ontology data, and Cube Core models/scripts
+# 3. Build React + Vite Frontend (served by FastAPI on the same origin)
+COPY frontend/package.json frontend/package-lock.json /app/frontend/
+RUN cd /app/frontend && npm ci
+COPY frontend /app/frontend
+RUN cd /app/frontend && npm run build && rm -rf /app/frontend/node_modules
+
+# 4. Copy backend, agent, ontology data, and Cube Core models/scripts
 COPY backend /app/backend
 COPY enterprise_analytics_agent /app/enterprise_analytics_agent
 COPY data /app/data

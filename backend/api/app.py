@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from google.adk.runners import Runner
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -1809,6 +1810,26 @@ def create_app(
             analytical_context=active_ctx,
             follow_up_suggestions=suggestions,
         )
+
+    frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if frontend_dist.is_dir():
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.is_dir():
+            api.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend_assets")
+
+        @api.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+        async def serve_spa_root() -> FileResponse:
+            return FileResponse(frontend_dist / "index.html")
+
+        @api.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+        async def serve_spa_fallback(full_path: str) -> FileResponse:
+            if full_path.startswith("api/") or full_path == "api":
+                raise HTTPException(status_code=404, detail="Not found")
+            dist_root = frontend_dist.resolve()
+            candidate = (dist_root / full_path).resolve()
+            if candidate.is_file() and candidate.is_relative_to(dist_root):
+                return FileResponse(candidate)
+            return FileResponse(dist_root / "index.html")
 
     return api
 

@@ -1,8 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import TransparencyHeader from "./components/TransparencyHeader.jsx";
 import VisualizationPanel from "./components/VisualizationPanel.jsx";
-import OntologyLibrary from "./components/OntologyLibrary.jsx";
 import FormattedMessage from "./components/FormattedMessage.jsx";
+import PinnedDashboard from "./components/PinnedDashboard.jsx";
+import ConversationSidebar from "./components/ConversationSidebar.jsx";
+import AddOntologyModal from "./components/AddOntologyModal.jsx";
+
+const SESSIONS_STORAGE_KEY = "eaa_saved_sessions_v1";
+const PINNED_STORAGE_KEY = "eaa_pinned_dashboard_v1";
+
+const PROGRESS_STAGES = [
+  "Resolving RDFLib/SPARQL ontology & Cube schema...",
+  "Querying live Cube Core & DuckDB...",
+  "Synthesizing answer & formatting visualization...",
+];
 
 const SAMPLE_PROMPTS = [
   "Show total production quantity by plant.",
@@ -28,6 +39,7 @@ function getSchemaPillClass(status) {
 export default function App() {
   const [health, setHealth] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [activeOntology, setActiveOntology] = useState(null);
   const [authStatus, setAuthStatus] = useState(null);
   const [apiError, setApiError] = useState(null);
   const [sessionId, setSessionId] = useState(() => `sess-${Date.now()}`);
@@ -36,7 +48,81 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [activeTurn, setActiveTurn] = useState(null);
   const [activeTab, setActiveTab] = useState("analytics");
+  const [inspectorTab, setInspectorTab] = useState("results");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [addOntologyOpen, setAddOntologyOpen] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [savedSessions, setSavedSessions] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [pinnedItems, setPinnedItems] = useState(() => {
+    try {
+      const raw = localStorage.getItem(PINNED_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (!loading) {
+      setElapsedMs(0);
+      return undefined;
+    }
+    const start = Date.now();
+    const timer = setInterval(() => setElapsedMs(Date.now() - start), 150);
+    return () => clearInterval(timer);
+  }, [loading]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [pinnedItems]);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const currentOntId =
+      activeTurn?.ontology_context?.active_ontology_id ||
+      activeOntology?.ontology_id ||
+      "default-automotive";
+    const currentOntName =
+      activeTurn?.ontology_context?.active_ontology_name ||
+      activeOntology?.ontology_name ||
+      summary?.metadata?.label ||
+      "Automotive Enterprise Intelligence Ontology";
+
+    setSavedSessions((prev) => {
+      const existing = prev.find((s) => s.sessionId === sessionId);
+      const firstUser = messages.find((m) => m.role === "user");
+      const title = (firstUser?.text || "Untitled Conversation").slice(0, 52);
+      const entry = {
+        sessionId,
+        title,
+        ontologyId: existing?.ontologyId || currentOntId,
+        ontologyName: existing?.ontologyName || currentOntName,
+        pinned: Boolean(existing?.pinned),
+        updatedAt: Date.now(),
+        messages: messages.slice(-24),
+        activeTurn,
+      };
+      const next = [entry, ...prev.filter((s) => s.sessionId !== sessionId)].slice(0, 30);
+      try {
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, [messages, activeTurn, sessionId, summary, activeOntology]);
 
   function refreshOntologyStatus() {
     fetch("/api/health", { credentials: "include" })
@@ -56,6 +142,13 @@ export default function App() {
     fetch("/api/ontology/summary", { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then(setSummary)
+      .catch(() => null);
+
+    fetch("/api/ontologies/active", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setActiveOntology(data);
+      })
       .catch(() => null);
   }
 
@@ -226,6 +319,107 @@ export default function App() {
     setActiveTurn(null);
   }
 
+  async function switchBackendOntology(targetId, targetName) {
+    if (!targetId) return;
+    if (activeOntology?.ontology_id === targetId) return;
+    try {
+      const headers = {};
+      if (authStatus?.csrf_token) {
+        headers["X-CSRF-Token"] = authStatus.csrf_token;
+      }
+      const endpoint =
+        targetId === "default-automotive"
+          ? "/api/ontologies/deactivate"
+          : `/api/ontologies/${encodeURIComponent(targetId)}/activate`;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+      if (resp.ok) {
+        setActiveOntology((prev) => ({
+          ...(prev || {}),
+          ontology_id: targetId,
+          ontology_name: targetName || prev?.ontology_name || targetId,
+        }));
+        refreshOntologyStatus();
+      }
+    } catch {
+      // Ignore silent switch failures
+    }
+  }
+
+  async function handleSelectSession(targetId) {
+    const found = savedSessions.find((s) => s.sessionId === targetId);
+    if (!found) return;
+    setSessionId(found.sessionId);
+    setMessages(found.messages || []);
+    setActiveTurn(found.activeTurn || null);
+    setActiveTab("analytics");
+    if (found.ontologyId) {
+      await switchBackendOntology(found.ontologyId, found.ontologyName);
+    }
+  }
+
+  async function handleNewChatInOntology(targetId, targetName) {
+    setActiveTab("analytics");
+    handleNewSession();
+    await switchBackendOntology(targetId, targetName);
+  }
+
+  function handleTogglePinSession(targetId) {
+    setSavedSessions((prev) => {
+      const next = prev.map((s) =>
+        s.sessionId === targetId ? { ...s, pinned: !s.pinned } : s
+      );
+      try {
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }
+
+  function handleDeleteSession(targetId) {
+    setSavedSessions((prev) => {
+      const next = prev.filter((s) => s.sessionId !== targetId);
+      try {
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+    if (targetId === sessionId) {
+      handleNewSession();
+    }
+  }
+
+  function handlePinActiveTurn() {
+    if (!activeTurn) return;
+    const q = activeTurn.question || "Saved Analysis";
+    const already = pinnedItems.some((p) => p.question === q);
+    if (already) return;
+    setPinnedItems((prev) => [
+      {
+        id: `pin-${Date.now()}`,
+        question: q,
+        pinnedAt: Date.now(),
+        formattedResult: activeTurn.formatted_result,
+        queryResult: activeTurn.query_result,
+        cubeMetadata: activeTurn.cube_metadata,
+      },
+      ...prev,
+    ]);
+  }
+
+  const isCurrentTurnPinned = Boolean(
+    activeTurn?.question && pinnedItems.some((p) => p.question === activeTurn.question)
+  );
+
+  const progressStageIdx = elapsedMs < 900 ? 0 : elapsedMs < 2400 ? 1 : 2;
+
   const cubes = summary?.cube_catalog?.cubes ? Object.keys(summary.cube_catalog.cubes) : [];
   const ontMatches = activeTurn?.ontology_context?.matches || [];
   const traceRows = activeTurn?.ontology_context?.cross_domain_trace?.sparql_trace_rows || [];
@@ -275,7 +469,37 @@ export default function App() {
           </section>
         </main>
       ) : (
-      <>
+      <div className="workspace-shell">
+        <ConversationSidebar
+          sessions={savedSessions}
+          activeSessionId={sessionId}
+          activeOntologyId={activeOntology?.ontology_id || "default-automotive"}
+          activeOntologyName={
+            activeOntology?.ontology_name ||
+            summary?.metadata?.label ||
+            "Automotive Enterprise Intelligence Ontology"
+          }
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onNewChat={() => {
+            setActiveTab("analytics");
+            handleNewSession();
+          }}
+          onNewChatInOntology={handleNewChatInOntology}
+          onOpenAddOntology={() => setAddOntologyOpen(true)}
+          onSelectSession={handleSelectSession}
+          onTogglePinSession={handleTogglePinSession}
+          onDeleteSession={handleDeleteSession}
+        />
+        <AddOntologyModal
+          open={addOntologyOpen}
+          activeOntologyId={activeOntology?.ontology_id || "default-automotive"}
+          authStatus={authStatus}
+          onClose={() => setAddOntologyOpen(false)}
+          onSelectOntology={(id, name) => handleNewChatInOntology(id, name)}
+          onImportedOntology={(id, name) => handleNewChatInOntology(id, name)}
+        />
+        <div className="workspace-content">
       <nav className="nav-tabs" aria-label="Workspace Sections">
         <button
           type="button"
@@ -286,14 +510,22 @@ export default function App() {
         </button>
         <button
           type="button"
-          className={`nav-tab ${activeTab === "ontology-library" ? "active" : ""}`}
-          onClick={() => setActiveTab("ontology-library")}
+          className={`nav-tab ${activeTab === "dashboard" ? "active" : ""}`}
+          onClick={() => setActiveTab("dashboard")}
         >
-          Ontology Library
+          Pinned Dashboard ({pinnedItems.length})
         </button>
       </nav>
-      {activeTab === "ontology-library" ? (
-        <OntologyLibrary authStatus={authStatus} onOntologyChanged={refreshOntologyStatus} />
+      {activeTab === "dashboard" ? (
+        <PinnedDashboard
+          pinnedItems={pinnedItems}
+          onUnpin={(id) => setPinnedItems((prev) => prev.filter((p) => p.id !== id))}
+          onClearAll={() => setPinnedItems([])}
+          onRunInChat={(q) => {
+            setActiveTab("analytics");
+            sendQuestion(q);
+          }}
+        />
       ) : (
       <main className="main-grid">
         <section className="card">
@@ -363,7 +595,30 @@ export default function App() {
                 )}
               </div>
             ))}
-            {loading && <div className="empty-note">Querying ADK agent, ontology &amp; Cube Core...</div>}
+            {loading && (
+              <div className="progress-card">
+                <div className="progress-header">
+                  <span className="progress-dot" />
+                  <strong>Processing query</strong>
+                  <span className="mono muted" style={{ marginLeft: "auto" }}>
+                    {(elapsedMs / 1000).toFixed(1)}s
+                  </span>
+                </div>
+                <div className="progress-steps">
+                  {PROGRESS_STAGES.map((label, idx) => (
+                    <div
+                      key={label}
+                      className={`progress-step ${
+                        idx < progressStageIdx ? "done" : idx === progressStageIdx ? "active" : ""
+                      }`}
+                    >
+                      <span>{idx < progressStageIdx ? "✓" : idx === progressStageIdx ? "●" : "○"}</span>
+                      <span>{label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {followUps.length > 0 && (
@@ -438,6 +693,59 @@ export default function App() {
               </div>
             ) : (
               <>
+                <div className="inspector-subtabs" role="tablist" aria-label="Inspector Views">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === "results"}
+                    className={`inspector-subtab ${inspectorTab === "results" ? "active" : ""}`}
+                    onClick={() => setInspectorTab("results")}
+                  >
+                    Results &amp; Charts
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === "ontology"}
+                    className={`inspector-subtab ${inspectorTab === "ontology" ? "active" : ""}`}
+                    onClick={() => setInspectorTab("ontology")}
+                  >
+                    Ontology ({ontMatches.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === "evidence"}
+                    className={`inspector-subtab ${inspectorTab === "evidence" ? "active" : ""}`}
+                    onClick={() => setInspectorTab("evidence")}
+                  >
+                    Execution &amp; Audit
+                  </button>
+                </div>
+
+                {inspectorTab === "results" && (
+                  hasResultsSection ? (
+                    <div className="section">
+                      <h3>Query Results &amp; Visualization ({queryDataSource})</h3>
+                      <VisualizationPanel
+                        formattedResult={activeTurn.formatted_result}
+                        queryResult={activeTurn.query_result}
+                        cubeMetadata={activeTurn.cube_metadata}
+                        question={activeTurn.question}
+                        onPin={handlePinActiveTurn}
+                        isPinned={isCurrentTurnPinned}
+                      />
+                    </div>
+                  ) : (
+                    <div className="empty-note" style={{ padding: 20 }}>
+                      No tabular or chart data was returned for this question. Check the{" "}
+                      <strong>Ontology</strong> or <strong>Execution &amp; Audit</strong> tabs for details.
+                    </div>
+                  )
+                )}
+
+                {inspectorTab === "evidence" && (
+                <>
                 <div className="section">
                   <h3>Data Source Indicator</h3>
                   <div className="status-pills">
@@ -617,18 +925,11 @@ export default function App() {
                     </div>
                   </div>
                 )}
-
-                {hasResultsSection && (
-                  <div className="section">
-                    <h3>Query Results &amp; Visualization ({queryDataSource})</h3>
-                    <VisualizationPanel
-                      formattedResult={activeTurn.formatted_result}
-                      queryResult={activeTurn.query_result}
-                      cubeMetadata={activeTurn.cube_metadata}
-                    />
-                  </div>
+                </>
                 )}
 
+                {inspectorTab === "ontology" && (
+                <>
                 <div className="section">
                   <h3>Ontology Concepts Used ({ontMatches.length})</h3>
                   {ontMatches.length === 0 ? (
@@ -795,7 +1096,10 @@ export default function App() {
                     </div>
                   </div>
                 )}
+                </>
+                )}
 
+                {inspectorTab === "evidence" && (
                 <div className="section">
                   <h3>Cube Mapping &amp; Validation Status</h3>
                   {activeTurn.cube_metadata ? (
@@ -834,13 +1138,15 @@ export default function App() {
                     </div>
                   )}
                 </div>
+                )}
               </>
             )}
           </div>
         </section>
       </main>
       )}
-      </>
+        </div>
+      </div>
       )}
     </div>
   );

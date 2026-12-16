@@ -1011,3 +1011,22 @@
     :cubeName "Warranty";
     :measure "totalWarrantyAmount";
     :unitFormat "currency".
+
+:grossProfit a owl:DatatypeProperty;
+    rdfs:domain :Finance;
+    rdfs:range xsd:decimal;
+    rdfs:label "gross profit"@en;
+    rdfs:comment "Gross profit calculated as total revenue minus total production cost."@en;
+    :aggregationType "number";
+    :cubeName "Finance";
+    :measure "grossProfit";
+    :unitFormat "currency".
+:profitMargin a owl:DatatypeProperty;
+    rdfs:domain :Finance;
+    rdfs:range xsd:decimal;
+    rdfs:label "profit margin"@en;
+    rdfs:comment "Profit margin percentage calculated as (total revenue minus total production cost) divided by total revenue."@en;
+    :aggregationType "number";
+    :cubeName "Finance";
+    :measure "profitMargin";
+    :unitFormat "percent".

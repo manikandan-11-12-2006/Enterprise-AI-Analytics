@@ -1,6 +1,38 @@
-import React from "react";
+import React, { useRef } from "react";
 
 const SERIES_COLORS = ["#38bdf8", "#818cf8", "#34d399", "#fbbf24"];
+
+export function exportRowsToCsv(rows, filenameHint = "eaa-results") {
+  if (!Array.isArray(rows) || rows.length === 0) return;
+  const columns = Array.from(
+    rows.reduce((acc, row) => {
+      Object.keys(row || {}).forEach((k) => acc.add(k));
+      return acc;
+    }, new Set())
+  );
+  const escapeCell = (val) => {
+    const str = val === null || val === undefined ? "" : String(val);
+    return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const lines = [
+    columns.map(escapeCell).join(","),
+    ...rows.map((r) => columns.map((c) => escapeCell(r?.[c])).join(",")),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const slug = String(filenameHint)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40) || "eaa-results";
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${slug}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 
 export function toFiniteNumber(value) {
   if (value === null || value === undefined || typeof value === "boolean") {
@@ -470,7 +502,16 @@ export function DataTable({ rows }) {
   );
 }
 
-export default function VisualizationPanel({ formattedResult, queryResult, cubeMetadata }) {
+export default function VisualizationPanel({
+  formattedResult,
+  queryResult,
+  cubeMetadata,
+  question = "",
+  onPin,
+  isPinned = false,
+  compact = false,
+}) {
+  const panelRef = useRef(null);
   const rows = formattedResult?.rows?.length ? formattedResult.rows : queryResult?.rows || [];
   const dataSource =
     formattedResult?.data_source || queryResult?.data_source || cubeMetadata?.execution_backend || "Unknown";
@@ -480,8 +521,52 @@ export default function VisualizationPanel({ formattedResult, queryResult, cubeM
     formattedResult?.chart_data &&
     formattedResult?.chart_type !== "none";
 
+  function handleExportSvg() {
+    const svg = panelRef.current?.querySelector(".chart-box svg");
+    if (!svg) return;
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(svg);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "eaa-chart.svg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
-    <div className="viz-panel">
+    <div className="viz-panel" ref={panelRef}>
+      {!compact && (rows.length > 0 || hasChart) && (
+        <div className="viz-toolbar">
+          {rows.length > 0 && (
+            <button
+              type="button"
+              className="btn secondary mini"
+              onClick={() => exportRowsToCsv(rows, question || "eaa-results")}
+            >
+              Export CSV
+            </button>
+          )}
+          {hasChart && formattedResult.chart_type !== "kpi" && (
+            <button type="button" className="btn secondary mini" onClick={handleExportSvg}>
+              Export Chart SVG
+            </button>
+          )}
+          {onPin && (
+            <button
+              type="button"
+              className={`btn secondary mini ${isPinned ? "pinned-active" : ""}`}
+              onClick={onPin}
+              disabled={isPinned}
+            >
+              {isPinned ? "Pinned ✓" : "Pin to Dashboard"}
+            </button>
+          )}
+        </div>
+      )}
       <QueryStatusBanner
         queryResult={queryResult}
         cubeMetadata={cubeMetadata}

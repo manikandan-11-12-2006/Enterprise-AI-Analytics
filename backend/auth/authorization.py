@@ -61,6 +61,8 @@ KNOWN_CUBE_MEMBERS: dict[str, frozenset[str]] = {
             "Finance.totalProductionCost",
             "Finance.totalMaterialCost",
             "Finance.totalRevenueAmount",
+            "Finance.grossProfit",
+            "Finance.profitMargin",
             "Finance.recordID",
             "Finance.recordType",
             "Finance.currency",

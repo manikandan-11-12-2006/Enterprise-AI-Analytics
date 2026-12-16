@@ -60,6 +60,7 @@ from backend.ontology_library import (
     StudioSyncVerifier,
     get_max_ontology_upload_bytes,
 )
+from backend.ontology_library.firebase_sync import sync_ontologies_from_firebase
 from backend.security import (
     ApiSecurityMiddleware,
     RateLimitConfig,
@@ -972,6 +973,8 @@ def create_app(
         await _resolve_request_identity(request, require_csrf=False)
         if api.state.ontology_registry is None:
             raise HTTPException(status_code=503, detail="Ontology registry is unavailable.")
+        if api.state.ontology_import_service is not None:
+            await sync_ontologies_from_firebase(api.state.ontology_import_service)
         imported = await api.state.ontology_registry.alist_ontologies()
         active_imported = next((o for o in imported if o["is_active"]), None)
         default_rec = _default_ontology_record(is_active=(active_imported is None))

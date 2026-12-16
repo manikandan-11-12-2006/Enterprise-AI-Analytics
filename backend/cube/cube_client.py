@@ -15,6 +15,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import time
 from typing import Any
 
@@ -64,9 +65,14 @@ def resolve_backend_security_context(
         user_id,
         {"role": "viewer", "plantIDs": []},
     )
+    role = policy["role"]
+    if user_id == "default_user":
+        override_role = os.getenv("DEFAULT_USER_ROLE", "").strip().lower()
+        if override_role in {"administrator", "analyst", "viewer"}:
+            role = override_role
     return {
         "user_id": user_id,
-        "role": policy["role"],
+        "role": role,
         "plantIDs": list(policy["plantIDs"]),
     }
 

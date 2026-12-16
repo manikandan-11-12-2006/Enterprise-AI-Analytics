@@ -38,7 +38,7 @@ STRICT RULES:
 1. NEVER invent numbers, dates, metrics, or Cube members.
 2. For simple greetings or capability questions, reply directly without calling tools.
 3. For ontology-only or diagnostic questions that do not require aggregated Cube metrics, reply directly using ONLY the pre-loaded ontology facts and evidence.
-4. For quantitative/business data questions, call `query_cube` ONCE using ONLY exact member names from the pre-loaded Cube catalog. `result_formatter` will run automatically after `query_cube`.
+4. For quantitative/business data questions, call `query_cube` ONCE using ONLY exact fully-qualified `CubeName.memberName` strings (e.g. `Quality.batchNumber`, NEVER bare `batchNumber`) from `[PRELOADED CUBE_METADATA_LOOKUP]`. Never put a segment (like `Quality.criticalDefects`) in `measures`; pass segments in `segments=[...]` paired with a measure like `Quality.totalDefectQuantity`. `result_formatter` will run automatically after `query_cube`.
 5. Keep plant/product totals at their exact grain without adding child dimensions like `Quality.defectType`.
 6. Present a clear, concise answer grounded strictly in the tool outputs.
 """.strip()
@@ -127,14 +127,15 @@ def _compact_tool_result_for_llm(tool_name: str, result: dict[str, Any], max_cha
             "valid": result.get("valid"),
             "execution_status": result.get("execution_status"),
             "measures": _member_names(sup.get("measures")),
+            "time_dimensions": _member_names(sup.get("time_dimensions") or sup.get("timeDimensions")),
             "dimensions": _member_names(sup.get("dimensions")),
             "segments": _member_names(sup.get("segments")),
-            "time_dimensions": _member_names(sup.get("time_dimensions") or sup.get("timeDimensions")),
             "error": result.get("error"),
         }
     elif tool_name == "query_cube":
         rows = result.get("rows") or result.get("data") or []
         compact = {
+            "status": result.get("status"),
             "execution_status": result.get("execution_status"),
             "data_source": result.get("data_source"),
             "row_count": result.get("row_count", len(rows) if isinstance(rows, list) else 0),
@@ -238,7 +239,7 @@ async def run_groq_analytics_turn(
             cube_metadata = meta_res
 
         ont_compact = _compact_tool_result_for_llm("ontology_lookup", ont_res, max_chars=2200)
-        meta_compact = _compact_tool_result_for_llm("cube_metadata_lookup", meta_res, max_chars=2800)
+        meta_compact = _compact_tool_result_for_llm("cube_metadata_lookup", meta_res, max_chars=5000)
         preloaded_context = (
             f"\n\n[PRELOADED ONTOLOGY_LOOKUP]: {ont_compact}"
             f"\n[PRELOADED CUBE_METADATA_LOOKUP]: {meta_compact}"
@@ -254,7 +255,7 @@ async def run_groq_analytics_turn(
             messages.append({"role": "assistant", "content": a[:600]})
     messages.append({"role": "user", "content": f"{prompt_text}{preloaded_context}"})
 
-    tools_schema = _build_openai_tools(["query_cube", "ontology_lookup"])
+    tools_schema = _build_openai_tools(["query_cube"])
 
     async with httpx.AsyncClient(timeout=groq_timeout) as client:
         for _step in range(max_steps):
@@ -336,7 +337,7 @@ async def run_groq_analytics_turn(
                     elif fn_name == "query_cube":
                         query_result = result_obj
                         # Auto-run result_formatter in Python to save an extra LLM round-trip
-                        if not result_obj.get("error"):
+                        if result_obj.get("status") == "success" and not result_obj.get("error"):
                             try:
                                 fmt_res = await asyncio.to_thread(result_formatter, query_result=result_obj)
                                 if isinstance(fmt_res, dict):
@@ -359,7 +360,7 @@ async def run_groq_analytics_turn(
                 )
 
             # After a successful query_cube + auto result_formatter, switch to text-only final call
-            if query_result is not None and not query_result.get("error"):
+            if query_result is not None and query_result.get("status") == "success" and not query_result.get("error"):
                 final_payload = {
                     "model": groq_model,
                     "messages": messages + [

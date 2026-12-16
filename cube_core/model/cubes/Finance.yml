@@ -53,6 +53,14 @@ cubes:
         filters:
           - sql: "{CUBE}.recordType = 'Revenue'"
 
+      - name: grossProfit
+        sql: "{totalRevenueAmount} - {totalProductionCost}"
+        type: number
+
+      - name: profitMargin
+        sql: "ROUND(({totalRevenueAmount} - {totalProductionCost}) * 100.0 / NULLIF({totalRevenueAmount}, 0), 2)"
+        type: number
+
     dimensions:
       - name: recordID
         sql: recordID

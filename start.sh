@@ -21,6 +21,7 @@ export CUBEJS_DB_DUCKDB_DATABASE_PATH="$DUCKDB_PATH"
 
 export CUBE_EXECUTION_MODE="${CUBE_EXECUTION_MODE:-live}"
 export CUBE_API_URL="${CUBE_API_URL:-http://127.0.0.1:4000}"
+export DEFAULT_USER_ROLE="${DEFAULT_USER_ROLE:-administrator}"
 
 echo "[start.sh] Starting Cube Core on 127.0.0.1:4000..."
 (

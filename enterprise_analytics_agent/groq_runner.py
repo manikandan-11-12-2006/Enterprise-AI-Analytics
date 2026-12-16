@@ -38,7 +38,7 @@ STRICT RULES:
 1. NEVER invent numbers, dates, metrics, or Cube members.
 2. For simple greetings or capability questions, reply directly without calling tools.
 3. For ontology-only or diagnostic questions that do not require aggregated Cube metrics, reply directly using ONLY the pre-loaded ontology facts and evidence.
-4. For quantitative/business data questions, call `query_cube` ONCE using ONLY exact fully-qualified `CubeName.memberName` strings (e.g. `Quality.batchNumber`, NEVER bare `batchNumber`) from `[PRELOADED CUBE_METADATA_LOOKUP]`. Never put a segment (like `Quality.criticalDefects`) in `measures`; pass segments in `segments=[...]` paired with a measure like `Quality.totalDefectQuantity`. `result_formatter` will run automatically after `query_cube`.
+4. For quantitative/business data questions, call `query_cube(measures=["Cube.measure"], dimensions=["Cube.dimension"])` ONCE using ONLY exact fully-qualified `CubeName.memberName` strings (e.g. `Quality.batchNumber`, NEVER bare `batchNumber`) from `[PRELOADED CUBE_METADATA_LOOKUP]`. Never put a segment (like `Quality.criticalDefects`) in `measures`; pass segments in `segments=[...]` paired with a measure like `Quality.totalDefectQuantity`. `result_formatter` will run automatically after `query_cube`.
 5. Keep plant/product totals at their exact grain without adding child dimensions like `Quality.defectType`.
 6. Present a clear, concise answer grounded strictly in the tool outputs.
 """.strip()
@@ -201,7 +201,7 @@ async def run_groq_analytics_turn(
     *,
     prompt_text: str,
     history_turns: list[dict[str, str]] | None = None,
-    max_steps: int = 4,
+    max_steps: int = 5,
 ) -> dict[str, Any]:
     """Execute a 2-call fast-path analytics turn via Groq while mirroring ADK outputs."""
     groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
@@ -310,9 +310,20 @@ async def run_groq_analytics_turn(
                     except json.JSONDecodeError:
                         parsed_args = {}
                 elif isinstance(raw_args, dict):
-                    parsed_args = raw_args
+                    parsed_args = dict(raw_args)
                 else:
                     parsed_args = {}
+
+                if fn_name == "query_cube":
+                    if isinstance(parsed_args.get("query"), dict):
+                        nested = parsed_args.pop("query")
+                        parsed_args = {**nested, **parsed_args}
+                    if "measure" in parsed_args and "measures" not in parsed_args:
+                        m = parsed_args.pop("measure")
+                        parsed_args["measures"] = [m] if isinstance(m, str) else m
+                    if "dimension" in parsed_args and "dimensions" not in parsed_args:
+                        d = parsed_args.pop("dimension")
+                        parsed_args["dimensions"] = [d] if isinstance(d, str) else d
 
                 tool_calls_log.append({"name": fn_name, "args": dict(parsed_args)})
 

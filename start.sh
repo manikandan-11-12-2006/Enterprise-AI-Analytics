@@ -36,22 +36,8 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "[start.sh] Waiting for Cube Core /readyz..."
-for i in $(seq 1 60); do
-  if curl -fsS "http://127.0.0.1:4000/readyz" >/dev/null 2>&1; then
-    echo "[start.sh] Cube Core is ready."
-    break
-  fi
-  if ! kill -0 "$CUBE_PID" 2>/dev/null; then
-    echo "[start.sh] Cube Core exited unexpectedly." >&2
-    exit 1
-  fi
-  if [ "$i" -eq 60 ]; then
-    echo "[start.sh] Timed out waiting for Cube Core /readyz." >&2
-    exit 1
-  fi
-  sleep 1
-done
+# Give Cube Core a brief head start without blocking Render's port-scan timeout
+sleep 2
 
 echo "[start.sh] Starting EAA FastAPI Backend on 0.0.0.0:${PORT:-8000}..."
 exec python -m uvicorn backend.api.app:app --host 0.0.0.0 --port "${PORT:-8000}"

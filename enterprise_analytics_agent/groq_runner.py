@@ -290,27 +290,43 @@ async def run_groq_analytics_turn(
                 )
 
         if not answer_parts:
-            final_payload = {
-                "model": groq_model if groq_model != "openai/gpt-oss-120b" else "openai/gpt-oss-20b",
-                "messages": messages + [{"role": "user", "content": "Provide a clear, concise final answer based strictly on the tool results above."}],
-                "temperature": 0.1,
-                "stream": False,
-            }
-            final_resp = await client.post(
-                f"{groq_base_url}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {groq_api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=final_payload,
-            )
-            if final_resp.status_code < 400:
-                fdata = final_resp.json()
-                fchoices = fdata.get("choices") or []
-                fmsg = (fchoices[0].get("message") if fchoices else None) or {}
-                ftext = (fmsg.get("content") or "").strip()
-                if ftext:
-                    answer_parts.append(ftext)
+            for final_model in ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", groq_model]:
+                final_payload = {
+                    "model": final_model,
+                    "messages": messages + [{"role": "user", "content": "Provide a clear, concise final answer based strictly on the tool results above."}],
+                    "temperature": 0.1,
+                    "stream": False,
+                }
+                final_resp = await client.post(
+                    f"{groq_base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {groq_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=final_payload,
+                )
+                if final_resp.status_code < 400:
+                    fdata = final_resp.json()
+                    fchoices = fdata.get("choices") or []
+                    fmsg = (fchoices[0].get("message") if fchoices else None) or {}
+                    ftext = (fmsg.get("content") or "").strip()
+                    if ftext:
+                        answer_parts.append(ftext)
+                        break
+                await asyncio.sleep(0.5)
+
+        if not answer_parts:
+            if isinstance(formatted_result, dict) and formatted_result.get("summary"):
+                answer_parts.append(str(formatted_result["summary"]))
+            elif isinstance(query_result, dict) and query_result.get("rows"):
+                rows = query_result["rows"]
+                answer_parts.append(
+                    f"Retrieved {len(rows)} row(s) from {query_result.get('data_source', 'Cube Core')}."
+                )
+            elif ontology_contexts:
+                last_ont = ontology_contexts[-1]
+                if isinstance(last_ont, dict) and last_ont.get("message"):
+                    answer_parts.append(str(last_ont["message"]))
 
     return {
         "tool_calls": tool_calls_log,

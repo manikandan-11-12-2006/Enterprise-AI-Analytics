@@ -1,4 +1,4 @@
-"""Direct, token-budgeted Groq tool-calling runner that mirrors ADK outputs."""
+"""Direct, token-budgeted Groq tool-calling runner (2-call fast path) that mirrors ADK outputs."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import inspect
 import json
 import logging
 import os
+import re
 from typing import Any
 
 import httpx
@@ -31,31 +32,38 @@ _TOOL_FUNCS: dict[str, Any] = {
 
 _GROQ_SYSTEM_PROMPT = """
 You are `enterprise_analytics_agent`, an Enterprise AI Analytics Assistant.
-Answer automotive enterprise intelligence questions using the RDF/OWL ontology and Cube analytics tools.
+Ontology context and the verified Cube catalog are ALREADY pre-loaded below for you.
 
 STRICT RULES:
 1. NEVER invent numbers, dates, metrics, or Cube members.
-2. For business data questions, follow this exact 4-step workflow (do NOT repeat steps unnecessarily):
-   a) Call `ontology_lookup` ONCE to resolve terminology and candidate Cubes.
-   b) Call `cube_metadata_lookup({})` ONCE (with empty args `{}`) to get exact measure/dimension names.
-   c) Call `query_cube` ONCE with verified Cube members.
-   d) Call `result_formatter` with EMPTY args `{}` (do NOT pass rows or data), then immediately write your final answer.
-3. Keep plant/product totals at their exact grain without adding child dimensions like `Quality.defectType`.
-4. For diagnostic/ontology questions, call `ontology_lookup` (with `include_traceability=True` when relevant) and cite only returned ontology facts and evidence.
-5. For simple greetings or capability questions, reply directly without calling tools.
+2. For simple greetings or capability questions, reply directly without calling tools.
+3. For ontology-only or diagnostic questions that do not require aggregated Cube metrics, reply directly using ONLY the pre-loaded ontology facts and evidence.
+4. For quantitative/business data questions, call `query_cube` ONCE using ONLY exact member names from the pre-loaded Cube catalog. `result_formatter` will run automatically after `query_cube`.
+5. Keep plant/product totals at their exact grain without adding child dimensions like `Quality.defectType`.
 6. Present a clear, concise answer grounded strictly in the tool outputs.
 """.strip()
 
+_GREETING_RE = re.compile(r"^\s*(hi|hello|hey|good\s+(morning|afternoon|evening)|who\s+are\s+you|what\s+can\s+you\s+do)\b", re.I)
 
-def _build_openai_tools() -> list[dict[str, Any]]:
-    """Build OpenAI-compatible tool declarations from the 4 EAA tool functions."""
+
+def _extract_user_question(prompt_text: str) -> str:
+    marker = "User question:"
+    if marker in prompt_text:
+        return prompt_text.split(marker, 1)[1].strip()
+    return prompt_text.strip()
+
+
+def _build_openai_tools(names: list[str] | None = None) -> list[dict[str, Any]]:
+    """Build OpenAI-compatible tool declarations for the requested EAA tool functions."""
     tools: list[dict[str, Any]] = []
-    for name, fn in _TOOL_FUNCS.items():
+    target_names = names or list(_TOOL_FUNCS.keys())
+    for name in target_names:
+        fn = _TOOL_FUNCS[name]
         ft = FunctionTool(fn)
         decl = ft._get_declaration()
         description = (getattr(decl, "description", None) or fn.__doc__ or "").strip()
-        if len(description) > 500:
-            description = description[:497] + "..."
+        if len(description) > 400:
+            description = description[:397] + "..."
         params = _schema_to_dict(getattr(decl, "parameters", None))
         tools.append(
             {
@@ -90,7 +98,11 @@ def _compact_tool_result_for_llm(tool_name: str, result: dict[str, Any], max_cha
             if isinstance(m, dict)
         ]
         trace = result.get("cross_domain_trace") or {}
-        trace_rows = trace.get("sparql_trace_rows")[:3] if isinstance(trace, dict) and isinstance(trace.get("sparql_trace_rows"), list) else None
+        trace_rows = (
+            trace.get("sparql_trace_rows")[:3]
+            if isinstance(trace, dict) and isinstance(trace.get("sparql_trace_rows"), list)
+            else None
+        )
         compact = {
             "found": result.get("found"),
             "message": result.get("message"),
@@ -103,21 +115,21 @@ def _compact_tool_result_for_llm(tool_name: str, result: dict[str, Any], max_cha
         }
     elif tool_name == "cube_metadata_lookup":
         sup = result.get("supported_catalog") or {}
+
         def _member_names(bucket: Any, limit: int = 200) -> list[str]:
             if isinstance(bucket, dict):
                 return list(bucket.keys())[:limit]
             if isinstance(bucket, list):
                 return [x.get("name") if isinstance(x, dict) else str(x) for x in bucket[:limit]]
             return []
+
         compact = {
             "valid": result.get("valid"),
             "execution_status": result.get("execution_status"),
-            "unsupported_members": result.get("unsupported_members"),
             "measures": _member_names(sup.get("measures")),
             "dimensions": _member_names(sup.get("dimensions")),
             "segments": _member_names(sup.get("segments")),
             "time_dimensions": _member_names(sup.get("time_dimensions") or sup.get("timeDimensions")),
-            "next_step": result.get("next_step"),
             "error": result.get("error"),
         }
     elif tool_name == "query_cube":
@@ -153,13 +165,44 @@ def _compact_tool_result_for_llm(tool_name: str, result: dict[str, Any], max_cha
     return text
 
 
+async def _call_groq_with_fallback(
+    client: httpx.AsyncClient,
+    *,
+    groq_base_url: str,
+    groq_api_key: str,
+    primary_model: str,
+    payload: dict[str, Any],
+) -> httpx.Response:
+    """Call Groq chat completions with fast fallback across active models on 429/503/400."""
+    candidates = list(dict.fromkeys([primary_model, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]))
+    resp: httpx.Response | None = None
+    for attempt_model in candidates:
+        payload["model"] = attempt_model
+        resp = await client.post(
+            f"{groq_base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {groq_api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+        )
+        if resp.status_code not in {429, 503} and not (
+            resp.status_code == 400 and "tool_use_failed" in resp.text
+        ):
+            return resp
+        logger.warning("Groq %s returned %s; trying next model", attempt_model, resp.status_code)
+        await asyncio.sleep(0.3)
+    assert resp is not None
+    return resp
+
+
 async def run_groq_analytics_turn(
     *,
     prompt_text: str,
     history_turns: list[dict[str, str]] | None = None,
-    max_steps: int = 6,
+    max_steps: int = 4,
 ) -> dict[str, Any]:
-    """Execute a complete multi-step tool-calling analytics turn via Groq."""
+    """Execute a 2-call fast-path analytics turn via Groq while mirroring ADK outputs."""
     groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not groq_api_key:
         raise RuntimeError("GROQ_API_KEY is not configured.")
@@ -171,17 +214,9 @@ async def run_groq_analytics_turn(
     )
     groq_timeout = float(os.getenv("GROQ_TIMEOUT_SECONDS", "45.0"))
 
-    messages: list[dict[str, Any]] = [{"role": "system", "content": _GROQ_SYSTEM_PROMPT}]
-    for turn in (history_turns or [])[-4:]:
-        u = (turn.get("user_message") or "").strip()
-        a = (turn.get("assistant_message") or "").strip()
-        if u:
-            messages.append({"role": "user", "content": u[:500]})
-        if a:
-            messages.append({"role": "assistant", "content": a[:800]})
-    messages.append({"role": "user", "content": prompt_text})
+    user_q = _extract_user_question(prompt_text)
+    is_greeting = bool(_GREETING_RE.match(user_q)) and len(user_q.split()) <= 8
 
-    tools_schema = _build_openai_tools()
     tool_calls_log: list[dict[str, Any]] = []
     ontology_contexts: list[dict[str, Any]] = []
     cube_metadata: dict[str, Any] | None = None
@@ -189,32 +224,57 @@ async def run_groq_analytics_turn(
     formatted_result: dict[str, Any] | None = None
     answer_parts: list[str] = []
 
+    preloaded_context = ""
+    if not is_greeting:
+        ont_res, meta_res = await asyncio.gather(
+            asyncio.to_thread(ontology_lookup, user_q, True),
+            asyncio.to_thread(cube_metadata_lookup),
+        )
+        tool_calls_log.append({"name": "ontology_lookup", "args": {"term": user_q, "include_traceability": True}})
+        tool_calls_log.append({"name": "cube_metadata_lookup", "args": {}})
+        if isinstance(ont_res, dict):
+            ontology_contexts.append(ont_res)
+        if isinstance(meta_res, dict):
+            cube_metadata = meta_res
+
+        ont_compact = _compact_tool_result_for_llm("ontology_lookup", ont_res, max_chars=2200)
+        meta_compact = _compact_tool_result_for_llm("cube_metadata_lookup", meta_res, max_chars=2800)
+        preloaded_context = (
+            f"\n\n[PRELOADED ONTOLOGY_LOOKUP]: {ont_compact}"
+            f"\n[PRELOADED CUBE_METADATA_LOOKUP]: {meta_compact}"
+        )
+
+    messages: list[dict[str, Any]] = [{"role": "system", "content": _GROQ_SYSTEM_PROMPT}]
+    for turn in (history_turns or [])[-3:]:
+        u = (turn.get("user_message") or "").strip()
+        a = (turn.get("assistant_message") or "").strip()
+        if u:
+            messages.append({"role": "user", "content": u[:400]})
+        if a:
+            messages.append({"role": "assistant", "content": a[:600]})
+    messages.append({"role": "user", "content": f"{prompt_text}{preloaded_context}"})
+
+    tools_schema = _build_openai_tools(["query_cube", "ontology_lookup"])
+
     async with httpx.AsyncClient(timeout=groq_timeout) as client:
         for _step in range(max_steps):
-            payload = {
+            payload: dict[str, Any] = {
                 "model": groq_model,
                 "messages": messages,
-                "tools": tools_schema,
-                "tool_choice": "auto",
                 "temperature": 0.1,
                 "stream": False,
             }
-            for attempt_model in [m for m in [groq_model, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"] if m]:
-                payload["model"] = attempt_model
-                resp = await client.post(
-                    f"{groq_base_url}/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {groq_api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=payload,
-                )
-                if resp.status_code not in {429, 503} and not (
-                    resp.status_code == 400 and "tool_use_failed" in resp.text
-                ):
-                    break
-                logger.warning("Groq %s returned %s; trying next model", attempt_model, resp.status_code)
-                await asyncio.sleep(1.0)
+            if not is_greeting:
+                payload["tools"] = tools_schema
+                payload["tool_choice"] = "auto"
+
+            resp = await _call_groq_with_fallback(
+                client,
+                groq_base_url=groq_base_url,
+                groq_api_key=groq_api_key,
+                primary_model=groq_model,
+                payload=payload,
+            )
             if resp.status_code >= 400:
                 raise RuntimeError(f"Groq API error {resp.status_code}: {resp.text[:500]}")
 
@@ -229,12 +289,13 @@ async def run_groq_analytics_turn(
                     answer_parts.append(content_text.strip())
                 break
 
-            assistant_msg: dict[str, Any] = {
-                "role": "assistant",
-                "content": content_text if content_text else None,
-                "tool_calls": tc_list,
-            }
-            messages.append(assistant_msg)
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": content_text if content_text else None,
+                    "tool_calls": tc_list,
+                }
+            )
 
             for idx, tc in enumerate(tc_list):
                 fn_info = tc.get("function") or {}
@@ -264,8 +325,6 @@ async def run_groq_analytics_turn(
                             call_args = dict(parsed_args)
                         else:
                             call_args = {k: v for k, v in parsed_args.items() if k in sig.parameters}
-                        if fn_name == "result_formatter" and "query_result" not in call_args and query_result is not None:
-                            call_args["query_result"] = query_result
                         result_obj = await asyncio.to_thread(fn, **call_args)
                     except Exception as exc:
                         logger.warning("Groq tool %s failed: %s", fn_name, exc)
@@ -274,36 +333,50 @@ async def run_groq_analytics_turn(
                 if isinstance(result_obj, dict):
                     if fn_name == "ontology_lookup":
                         ontology_contexts.append(result_obj)
-                    elif fn_name == "cube_metadata_lookup":
-                        cube_metadata = result_obj
                     elif fn_name == "query_cube":
                         query_result = result_obj
-                    elif fn_name == "result_formatter":
-                        formatted_result = result_obj
+                        # Auto-run result_formatter in Python to save an extra LLM round-trip
+                        if not result_obj.get("error"):
+                            try:
+                                fmt_res = await asyncio.to_thread(result_formatter, query_result=result_obj)
+                                if isinstance(fmt_res, dict):
+                                    formatted_result = fmt_res
+                                    tool_calls_log.append({"name": "result_formatter", "args": {}})
+                            except Exception as fmt_exc:
+                                logger.warning("Auto result_formatter failed: %s", fmt_exc)
+
+                tool_content = _compact_tool_result_for_llm(fn_name, result_obj)
+                if fn_name == "query_cube" and isinstance(formatted_result, dict):
+                    fmt_compact = _compact_tool_result_for_llm("result_formatter", formatted_result, max_chars=1600)
+                    tool_content = f"{tool_content}\n[AUTO RESULT_FORMATTER]: {fmt_compact}"
 
                 messages.append(
                     {
                         "role": "tool",
                         "tool_call_id": call_id,
-                        "content": _compact_tool_result_for_llm(fn_name, result_obj),
+                        "content": tool_content,
                     }
                 )
 
-        if not answer_parts:
-            for final_model in ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", groq_model]:
+            # After a successful query_cube + auto result_formatter, switch to text-only final call
+            if query_result is not None and not query_result.get("error"):
                 final_payload = {
-                    "model": final_model,
-                    "messages": messages + [{"role": "user", "content": "Provide a clear, concise final answer based strictly on the tool results above."}],
+                    "model": groq_model,
+                    "messages": messages + [
+                        {
+                            "role": "user",
+                            "content": "Write a clear, concise final answer grounded strictly in the query_cube and result_formatter outputs above.",
+                        }
+                    ],
                     "temperature": 0.1,
                     "stream": False,
                 }
-                final_resp = await client.post(
-                    f"{groq_base_url}/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {groq_api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=final_payload,
+                final_resp = await _call_groq_with_fallback(
+                    client,
+                    groq_base_url=groq_base_url,
+                    groq_api_key=groq_api_key,
+                    primary_model=groq_model,
+                    payload=final_payload,
                 )
                 if final_resp.status_code < 400:
                     fdata = final_resp.json()
@@ -312,8 +385,7 @@ async def run_groq_analytics_turn(
                     ftext = (fmsg.get("content") or "").strip()
                     if ftext:
                         answer_parts.append(ftext)
-                        break
-                await asyncio.sleep(0.5)
+                break
 
         if not answer_parts:
             if isinstance(formatted_result, dict) and formatted_result.get("summary"):
